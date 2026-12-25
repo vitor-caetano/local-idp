@@ -9,7 +9,7 @@ metadata:
       Golden-path services run images the CI pipeline built and pushed to localhost:5001. Anything
       pulled from elsewhere did not come through the pipeline.
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   evaluation:
     mode: Kubernetes
@@ -46,7 +46,7 @@ metadata:
       The Service, the ServiceMonitor and the canary all select on app, and version tells the
       canary's two ReplicaSets apart in Grafana.
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   evaluation:
     mode: Kubernetes
@@ -83,7 +83,7 @@ metadata:
       A canary step promotes on readiness, so a container without a readiness probe promotes before
       it can serve. Limits keep one service from starving the node the others share.
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   evaluation:
     mode: Kubernetes
