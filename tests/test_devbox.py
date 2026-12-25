@@ -26,7 +26,12 @@ def test_toolchain_matches_lock_and_platform():
     assert packages["kubectl"].rsplit(".", 1)[0] == spec["metadata"]["kubernetes_version"]
     assert packages["go"].rsplit(".", 1)[0] == versions["golang"].split(":")[1].rsplit(".", 1)[0]
     assert packages["nodejs"].startswith("24.")
-    assert re.fullmatch(r"3\.12\.\d+", (ROOT / ".python-version").read_text().strip())
+    python_version = (ROOT / ".python-version").read_text().strip()
+    assert re.fullmatch(r"3\.15\.\d+", python_version)
+    workflow = yaml.safe_load((ROOT / ".github/workflows/tests.yml").read_text())
+    setup_python = next(step for step in workflow["jobs"]["suite"]["steps"]
+                        if step.get("uses", "").startswith("actions/setup-python@"))
+    assert setup_python["with"]["python-version"] == python_version
     assert CONFIG["env"]["KUBECONFIG"] == CONFIG["env"]["LOCAL_IDP_KUBECONFIG"] == "$HOME/.kube/local-idp"
 
 
