@@ -78,3 +78,26 @@ build and publish Backstage 0.2.0 to the new registry, seed Gitea, then allow Gi
 reconciliation and run the Phase 1 gate. Keep golden-path policies in Audit.
 The clean cluster is at the pre-bootstrap checkpoint. Phases 1 through 7 and final
 acceptance remain pending.
+
+## Phase 1: bootstrap in progress
+
+Context verified. Gitea source was already configured. Argo CD chart 10.20.14
+installed successfully. Published the retained, scanned arm64 Backstage 0.2.0
+image to the fresh registry with the recorded digest. Next seed Gitea and wait
+for the phase 1 traffic Applications before running the gate.
+
+Gitea was installed and seeded successfully. The platform repository was pushed
+and the foundation root applied. Next wait for Phase 1 traffic readiness.
+
+All six traffic Applications became Synced and Healthy and the Gateway is
+Programmed. The root remains OutOfSync during its subsequent foundation sync
+waves, which also gate Phase 1. A bounded read-only convergence poll is running.
+Next run `devbox run test-phase 1` after the foundation root is Synced. No later
+phase gate has been run.
+
+## Phase 1: passed
+
+The foundation root converged after its automatic retries while ExternalSecret
+initialization finished. All six phase 1 tests passed, including Argo CD readiness,
+root sync, local CA issuance, Gateway NodePorts and HTTP redirect. Next Phase 2
+secrets, Audit policies and policy reports gate.
