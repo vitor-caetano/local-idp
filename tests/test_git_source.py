@@ -108,3 +108,38 @@ def test_services_repos_are_not_rewritten(repo):
     path, _ = repo
     _switch(repo, "github", "https://github.com/example/local-idp")
     assert _grep(path, "http://gitea-http.gitea.svc:3000/services/*")
+
+
+def test_reference_reproduces_working_tree(repo):
+    """Render the reference with the real source switch and compare all deployable files."""
+    from pathlib import Path
+
+    from conftest import WORKING
+
+    working = Path(WORKING)
+    if not working.is_dir():
+        pytest.skip("no platform/ working copy yet")
+    rendered = repo[0] / "platform"
+    root = yaml.safe_load((working / "0-bootstrap/root-app.yaml").read_text())
+    url = root["spec"]["source"]["repoURL"]
+    args = ("gitea",) if url == GITEA_URL else ("github", url)
+    result = _switch(repo, *args)
+    assert result.returncode == 0, result.stderr
+
+    def files(tree):
+        return {p.relative_to(tree) for p in tree.rglob("*") if p.is_file()}
+
+    # Plane guides may stay in solution/ when building the working tree by hand.
+    guides = {p.relative_to(rendered) for p in rendered.glob("*/README.md")}
+    assert files(rendered) - guides == files(working) - guides
+    policies = Path("2-self-service/golden-path-policies/manifests/golden-path-policies.yaml")
+    drift = []
+    for path in sorted(files(rendered) - guides):
+        expected = (rendered / path).read_bytes()
+        actual = (working / path).read_bytes()
+        if path == policies and actual == expected.replace(b"failureAction: Audit",
+                                                           b"failureAction: Enforce"):
+            continue
+        if actual != expected:
+            drift.append(str(path))
+    assert not drift, "Reference drift: " + ", ".join(drift)

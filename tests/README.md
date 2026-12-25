@@ -27,3 +27,15 @@ KUBECONFIG_FILE=$HOME/.kube/local-idp EXPECTED_CONTEXT=kind-local-idp \
 
 Some phase tests create short-lived probe pods or Workflows and delete them afterwards. None of them
 changes anything ArgoCD manages.
+
+## Reference parity
+
+Run `uv run --group test pytest tests/test_git_source.py` to check a completed working tree.
+The test renders a temporary reference copy through the Git source script with the working
+tree's Gitea or GitHub URL. It compares file paths and bytes, including the Go skeleton.
+Plane README files are optional. The golden-path file may switch all three rules to Enforce
+together. A partial switch fails. An absent working tree skips this comparison.
+
+Run live gates at their own phase. Phase 0 expects no ArgoCD namespace. Phase 2 expects Audit
+everywhere. Phase 6 needs a successful hello-go Workflow, retained for 24 hours. After phase 7,
+use the governance gate to check enforcement and the baseline.

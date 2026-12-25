@@ -26,3 +26,13 @@ Applied by `../0-bootstrap/self-service-app.yaml` at the start of phase 6.
 
 The first sync, before CI has pushed an image, points at the tag `initial`, which does not exist.
 The Rollout shows `ImagePullBackOff` for the minute it takes the first build to finish.
+
+## Admission rules
+
+In phase 7 the golden-path rules require images from `localhost:5001` and the `app` and
+`version` labels. Containers need readiness and liveness probes plus CPU and memory limits.
+The foundation keeps the non-root and explicit image tag checks in Audit. Both policy sets
+select namespaces labelled `local-idp.dev/policy=enforce`.
+
+Keep this reference in Audit. Flip only the working copy, then run the parity check in
+`tests/README.md` from the repository root.
