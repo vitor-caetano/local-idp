@@ -75,11 +75,11 @@ StatefulSet's `envFrom`.
 > test.
 
 **Goes wrong:** no Workflow appears. Check the webhook's recent deliveries in Gitea first
-(`webhook.ALLOWED_HOST_LIST`), then the Sensor pod's logs.
+(`security.ALLOWED_HOST_LIST`), then the Sensor pod's logs.
 
 ## Phase 7: governance
 
-> Flip every `failureAction` in the golden-path policies to Enforce, commit, and push. When
+> Flip every `validationActions` list in the golden-path policies to `[Deny]`, commit, and push. When
 > `golden-path-policies` is Synced, run `./scripts/denial-demo.sh`, then the phase 7 test.
 
 **Good:** changes only the `golden-path-*` set. The baseline stays Audit.

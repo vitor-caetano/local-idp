@@ -79,7 +79,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mint
-          image: alpine/k8s:1.36.4
+          image: alpine/k8s:1.36.8
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

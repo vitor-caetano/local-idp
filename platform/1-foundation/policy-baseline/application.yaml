@@ -1,4 +1,4 @@
-# ABOUTME: Wave 6. The foundation policy baseline: four ClusterPolicies, every rule Audit, permanently.
+# ABOUTME: Wave 6. The foundation policy baseline: four ValidatingPolicies, every rule Audit, permanently.
 # ABOUTME: Each selects only namespaces labelled local-idp.dev/policy=enforce, which today means apps.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

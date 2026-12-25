@@ -9,28 +9,28 @@ of truth; this file is the quick lookup. The table below is generated: run
 |---|---|---|---|---|
 | Kind | v0.33.0 | n/a (cli) | n/a | n/a |
 | Kind node image | v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed | n/a (image) | n/a | n/a |
-| Local image registry | registry:3.1.2 | n/a (image) | n/a | n/a |
-| Argo CD | v3.4.4 | argo-cd | 9.5.22 | argoproj.github.io/argo-helm |
-| Gitea | 1.26.1 | gitea | 12.6.0 | dl.gitea.com/charts/ |
-| Job tools image (kubectl, curl, jq) | alpine/k8s:1.36.4 | n/a (image) | n/a | n/a |
-| cert-manager | v1.20.2 | cert-manager | v1.20.2 | charts.jetstack.io |
-| Envoy Gateway | v1.9.2 | gateway-helm | 1.9.2 | oci://docker.io/envoyproxy |
-| OpenBao | v2.5.5 | openbao | 0.28.4 | openbao.github.io/openbao-helm |
-| External Secrets Operator | v2.6.0 | external-secrets | 2.6.0 | charts.external-secrets.io |
-| Kyverno | v1.18.1 | kyverno | 3.8.1 | kyverno.github.io/kyverno |
-| kube-prometheus-stack | operator v0.91.0 | kube-prometheus-stack | 86.3.2 | prometheus-community.github.io/helm-charts |
-| Loki | 3.7.2 | loki | 17.4.7 | grafana-community.github.io/helm-charts |
-| Grafana Alloy | v1.20.0 | alloy | 1.13.0 | grafana.github.io/helm-charts |
-| Tempo | 2.9.0 | tempo | 1.25.0 | grafana-community.github.io/helm-charts |
-| OTel Collector | 0.153.0 | opentelemetry-collector | 0.158.2 | open-telemetry.github.io/opentelemetry-helm-charts |
-| Argo Workflows | v4.0.6 | argo-workflows | 1.0.16 | argoproj.github.io/argo-helm |
-| Argo Events | v1.9.10 | argo-events | 2.4.22 | argoproj.github.io/argo-helm |
-| Argo Rollouts | v1.9.0 | argo-rollouts | 2.41.0 | argoproj.github.io/argo-helm |
-| KEDA | 2.20.1 | keda | 2.20.1 | kedacore.github.io/charts |
-| Backstage | 1.51.2 | backstage | 2.8.2 | backstage.github.io/charts |
-| PostgreSQL for Backstage | postgres:17.6 | n/a (kubectl) | n/a | n/a |
-| BuildKit (rootless) | moby/buildkit:v0.33.0-rootless | n/a (image) | n/a | n/a |
-| Go toolchain image | golang:1.27.0 | n/a (image) | n/a | n/a |
+| Local image registry | registry:3.1.5 | n/a (image) | n/a | n/a |
+| Argo CD | v3.6.7 | argo-cd | 10.20.14 | argoproj.github.io/argo-helm |
+| Gitea | 28.5.0 | gitea | 12.7.0 | dl.gitea.com/charts/ |
+| Job tools image (kubectl, curl, jq) | alpine/k8s:1.36.8 | n/a (image) | n/a | n/a |
+| cert-manager | v1.22.0 | cert-manager | v1.22.0 | charts.jetstack.io |
+| Envoy Gateway | v1.10.1 | gateway-helm | 1.10.1 | oci://docker.io/envoyproxy |
+| OpenBao | v2.7.4 | openbao | 0.30.9 | openbao.github.io/openbao-helm |
+| External Secrets Operator | v3.0.0 | external-secrets | 3.0.0 | charts.external-secrets.io |
+| Kyverno | v1.20.0 | kyverno | 3.10.0 | kyverno.github.io/kyverno |
+| kube-prometheus-stack | operator v0.96.0 | kube-prometheus-stack | 96.9.5 | prometheus-community.github.io/helm-charts |
+| Loki | 3.7.11 | loki | 22.6.1 | grafana-community.github.io/helm-charts |
+| Grafana Alloy | v1.23.0 | alloy | 1.17.0 | grafana.github.io/helm-charts |
+| Tempo | 3.1.2 | tempo | 3.2.2 | grafana-community.github.io/helm-charts |
+| OTel Collector | 0.167.0 | opentelemetry-collector | 0.185.0 | open-telemetry.github.io/opentelemetry-helm-charts |
+| Argo Workflows | v4.1.8 | argo-workflows | 2.0.23 | argoproj.github.io/argo-helm |
+| Argo Events | v1.9.14 | argo-events | 2.5.1 | argoproj.github.io/argo-helm |
+| Argo Rollouts | v1.11.0 | argo-rollouts | 2.44.2 | argoproj.github.io/argo-helm |
+| KEDA | 2.21.2 | keda | 2.21.2 | kedacore.github.io/charts |
+| Backstage | 1.58.0 | backstage | 2.13.0 | backstage.github.io/charts |
+| PostgreSQL for Backstage | postgres:19.0 | n/a (kubectl) | n/a | n/a |
+| BuildKit (rootless) | moby/buildkit:v0.35.2-rootless | n/a (image) | n/a | n/a |
+| Go toolchain image | golang:1.27.5 | n/a (image) | n/a | n/a |
 | Go service golden path | scaffolder.backstage.io/v1beta3 | n/a (kubectl) | n/a | n/a |
 
 A bump is done when the phase suite passes against it, not when the number changes.

@@ -137,8 +137,8 @@ def test_reference_reproduces_working_tree(repo):
     for path in sorted(files(rendered) - guides):
         expected = (rendered / path).read_bytes()
         actual = (working / path).read_bytes()
-        if path == policies and actual == expected.replace(b"failureAction: Audit",
-                                                           b"failureAction: Enforce"):
+        if path == policies and actual == expected.replace(b"validationActions: [Audit]",
+                                                           b"validationActions: [Deny]"):
             continue
         if actual != expected:
             drift.append(str(path))

@@ -1,7 +1,6 @@
-# ABOUTME: The foundation baseline, reported in PolicyReports and never enforced. Rule-level
-# ABOUTME: validate.failureAction, since the spec-level validationFailureAction is deprecated.
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+# ABOUTME: The foundation policies audit enrolled namespaces permanently.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: require-resource-limits
   annotations:
@@ -9,35 +8,35 @@ metadata:
     policies.kyverno.io/description: >-
       Every container sets a memory limit and a CPU request, so one pod cannot starve its node.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: require-limits
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        # The baseline reports and never blocks. Only the golden-path set is ever flipped to Enforce.
-        failureAction: Audit
-        message: "Every container needs resources.limits.memory and resources.requests.cpu."
-        pattern:
-          spec:
-            containers:
-              - resources:
-                  limits:
-                    memory: "?*"
-                  requests:
-                    cpu: "?*"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Every container needs resources.limits.memory and resources.requests.cpu."
+      expression: >-
+        object.spec.containers.all(c, has(c.resources) &&
+        has(c.resources.limits) && 'memory' in c.resources.limits &&
+        has(c.resources.requests) && 'cpu' in c.resources.requests)
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: disallow-privileged-containers
   annotations:
@@ -45,35 +44,36 @@ metadata:
     policies.kyverno.io/description: >-
       No container runs privileged.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: no-privileged
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        # The baseline reports and never blocks. Only the golden-path set is ever flipped to Enforce.
-        failureAction: Audit
-        message: "Privileged containers are not allowed."
-        pattern:
-          spec:
-            =(initContainers):
-              - =(securityContext):
-                  =(privileged): "false"
-            containers:
-              - =(securityContext):
-                  =(privileged): "false"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Privileged containers are not allowed."
+      expression: >-
+        object.spec.containers.all(c, !has(c.securityContext) ||
+        !has(c.securityContext.privileged) || !c.securityContext.privileged) &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
+        !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged))
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: require-run-as-non-root
   annotations:
@@ -81,38 +81,37 @@ metadata:
     policies.kyverno.io/description: >-
       Every pod or container declares runAsNonRoot: true.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: run-as-non-root
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        # The baseline reports and never blocks. Only the golden-path set is ever flipped to Enforce.
-        failureAction: Audit
-        message: "Set securityContext.runAsNonRoot to true on the pod or every container."
-        anyPattern:
-          - spec:
-              securityContext:
-                runAsNonRoot: true
-              containers:
-                - =(securityContext):
-                    =(runAsNonRoot): true
-          - spec:
-              containers:
-                - securityContext:
-                    runAsNonRoot: true
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Set securityContext.runAsNonRoot to true on the pod or every container."
+      expression: >-
+        object.spec.containers.all(c,
+        has(c.securityContext) && has(c.securityContext.runAsNonRoot)
+        ? c.securityContext.runAsNonRoot
+        : has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot)
+        && object.spec.securityContext.runAsNonRoot)
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: disallow-latest-tag
   annotations:
@@ -120,25 +119,28 @@ metadata:
     policies.kyverno.io/description: >-
       Every image names an explicit tag other than latest, so a rollout is reproducible.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: require-explicit-tag
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        # The baseline reports and never blocks. Only the golden-path set is ever flipped to Enforce.
-        failureAction: Audit
-        message: "Images need an explicit tag other than :latest."
-        pattern:
-          spec:
-            containers:
-              - image: "*:* & !*:latest"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Images need an explicit tag other than :latest."
+      expression: >-
+        object.spec.containers.all(c, c.image.matches(':[^/:@]+(@.*)?$') &&
+        !c.image.matches(':latest(@.*)?$'))

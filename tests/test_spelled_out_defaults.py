@@ -12,12 +12,11 @@ from conftest import REPO_ROOT, tree_docs
 EXTERNAL_SECRET_TARGET = {"creationPolicy", "deletionPolicy"}
 EXTERNAL_SECRET_REMOTE_REF = {"conversionStrategy", "decodingStrategy", "metadataPolicy",
                               "nullBytePolicy"}
-CLUSTER_POLICY_SPEC = {"admission", "background", "emitWarning"}
+VALIDATING_POLICY_SPEC = {"evaluation", "validationActions", "failurePolicy"}
 
 # The only cluster-wide ignores argocd-values.yaml may carry: fields that cannot live in Git.
 GLOBAL_IGNORES = {
     "resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition",
-    "resource.customizations.ignoreDifferences.kyverno.io_ClusterPolicy",
 }
 
 
@@ -58,10 +57,6 @@ def test_global_ignores_match_only_what_the_cluster_adds(tree):
         # A bare path ignores every value; a select() guard ignores only the one the cluster adds.
         for expr in rule.get("jqPathExpressions", []):
             assert "select(" in expr, f"{key}: '{expr}' ignores any value, not just the default"
-    policy = ignores.get("resource.customizations.ignoreDifferences.kyverno.io_ClusterPolicy")
-    if policy:
-        # Safe unguarded: test_policies.py forbids the field in Git, so any value is Kyverno's.
-        assert policy == {"jsonPointers": ["/spec/validationFailureAction"]}, policy
 
 
 def test_external_secrets_spell_out_webhook_defaults(tree):
@@ -83,15 +78,15 @@ def test_external_secrets_spell_out_webhook_defaults(tree):
 def test_cluster_policies_spell_out_webhook_defaults(tree):
     offenders = []
     for path, doc in tree_docs(tree):
-        if doc.get("kind") != "ClusterPolicy":
+        if doc.get("kind") != "ValidatingPolicy":
             continue
         name = f"{_rel(path)}: {doc['metadata']['name']}"
-        missing = CLUSTER_POLICY_SPEC - set(doc["spec"])
+        missing = VALIDATING_POLICY_SPEC - set(doc["spec"])
         if missing:
             offenders.append(f"{name} spec lacks {sorted(missing)}")
-        for rule in doc["spec"]["rules"]:
-            if "skipBackgroundRequests" not in rule:
-                offenders.append(f"{name}/{rule['name']} lacks skipBackgroundRequests")
-            if "validate" in rule and "allowExistingViolations" not in rule["validate"]:
-                offenders.append(f"{name}/{rule['name']} validate lacks allowExistingViolations")
+        spec = doc["spec"]
+        assert spec.get("failurePolicy") == "Fail", name
+        assert spec.get("evaluation") == {
+            "mode": "Kubernetes", "admission": {"enabled": True}, "background": {"enabled": True}
+        }, name
     assert not offenders, "\n".join(offenders)

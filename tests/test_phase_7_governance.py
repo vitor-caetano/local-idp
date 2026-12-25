@@ -13,11 +13,12 @@ BYPASS_POD = {
 
 def _actions(prefix, want_prefix):
     out = {}
-    for policy in get_json("get", "clusterpolicies")["items"]:
+    for policy in get_json("get", "validatingpolicies.policies.kyverno.io")["items"]:
         name = policy["metadata"]["name"]
         if name.startswith(prefix) == want_prefix:
-            for rule in policy["spec"]["rules"]:
-                out[f"{name}/{rule['name']}"] = rule.get("validate", {}).get("failureAction")
+            assert policy["status"]["conditionStatus"]["ready"], name
+            action, = policy["spec"]["validationActions"]
+            out[name] = action
     return out
 
 
@@ -29,12 +30,12 @@ def _dry_run(namespace):
 def test_golden_path_policies_enforce():
     actions = _actions("golden-path-", True)
     assert len(actions) >= 3
-    assert set(actions.values()) == {"Enforce"}, actions
+    assert set(actions.values()) == {"Deny"}, actions
 
 
 def test_baseline_still_audits():
     actions = _actions("golden-path-", False)
-    assert actions and set(actions.values()) == {"Audit"}, actions
+    assert len(actions) >= 4 and set(actions.values()) == {"Audit"}, actions
 
 
 def test_bypass_denied_in_apps():

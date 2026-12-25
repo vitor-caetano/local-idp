@@ -99,8 +99,8 @@ because the golden-path service repos and their CI webhooks always live there.
   and never writes to `~/.kube/config`. Verify `kubectl config current-context` is
   `kind-local-idp` before any mutating command. Only touch clusters you created.
 - All cluster changes flow through Git. ArgoCD applies them.
-- Install first, enforce last. Every Kyverno policy ships with `failureAction: Audit`. The single
-  sanctioned flip to Enforce is the golden-path policy set in phase 7. The foundation baseline
+- Install first, enforce last. Every Kyverno policy ships with `validationActions: [Audit]`. The single
+  sanctioned flip to Deny is the golden-path policy set in phase 7. The foundation baseline
   stays Audit.
 - Never run mutating `kubectl` directly against the cluster, except for the bootstrap (installing
   ArgoCD and seeding Gitea), the scripted Kyverno denial demonstration, and the recovery steps in
@@ -132,7 +132,7 @@ because the golden-path service repos and their CI webhooks always live there.
 - ArgoCD serves plain HTTP inside the cluster (`server.insecure`), and TLS terminates at the Gateway
   with a certificate from the local CA.
 - Kind has no metrics-server, so KEDA scales on Prometheus queries, not CPU.
-- Gitea blocks webhooks to private addresses by default. `webhook.ALLOWED_HOST_LIST: private` is
+- Gitea blocks webhooks to private addresses by default. `security.ALLOWED_HOST_LIST: private:12000` is
   what lets it reach the Argo Events webhook in the cluster.
 - The CI pipeline commits the new image tag back to the service repo. The Sensor ignores commits
   whose message contains `[skip ci]`, which is what stops that commit from building itself forever.

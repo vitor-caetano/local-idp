@@ -14,6 +14,7 @@ SKELETON = os.path.join(SOLUTION, "2-self-service", "go-service", "skeleton")
 
 # Kinds with a custom check in argocd-values.yaml, mapped to the key.
 CUSTOM = {
+    "ValidatingPolicy": "resource.customizations.health.policies.kyverno.io_ValidatingPolicy",
     "Application": "resource.customizations.health.argoproj.io_Application",
     "Gateway": "resource.customizations.health.gateway.networking.k8s.io_Gateway",
     "HTTPRoute": "resource.customizations.health.gateway.networking.k8s.io_HTTPRoute",
@@ -25,7 +26,7 @@ CUSTOM = {
 # Kinds ArgoCD 3.x assesses with a check it ships (resource_customizations in the argo-cd repo).
 BUILT_IN = {
     "Rollout", "ScaledObject", "ExternalSecret", "ClusterSecretStore", "Certificate",
-    "ClusterIssuer", "ClusterPolicy",
+    "ClusterIssuer",
 }
 
 # Kinds with no readiness the platform waits on: configuration, RBAC, definitions, and core kinds

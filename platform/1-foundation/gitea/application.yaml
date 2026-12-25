@@ -15,10 +15,18 @@ spec:
   source:
     repoURL: https://dl.gitea.com/charts/
     chart: gitea
-    targetRevision: 12.6.0
+    targetRevision: 12.7.0
     helm:
       releaseName: gitea
       valuesObject:
+        # Chart 12.7.0 defaults to 1.27.0. The LFS mirror fix requires 28.5.0.
+        image:
+          tag: "28.5.0"
+          digest: sha256:90653821ae0010ec43d8cc186521dc4a967f24c48b28cece3200468e5409da06
+        # Pin the chart's optional Helm test image as well.
+        test:
+          image:
+            tag: "1.38.0"
         gitea:
           admin:
             username: gitea-admin
@@ -31,6 +39,7 @@ spec:
             # gitea.localtest.me resolves to 127.0.0.1 inside a pod, so it cannot be the root.
             # The browser still reaches the UI at https://gitea.localtest.me through the Gateway.
             server:
+              HTTP_PORT: 3000
               DOMAIN: gitea-http.gitea.svc
               ROOT_URL: http://gitea-http.gitea.svc:3000/
             database:
@@ -44,8 +53,8 @@ spec:
               TYPE: level
             # Webhooks to private addresses are refused by default, and the CI EventSource is a
             # ClusterIP. Without this, delivery fails and nothing reports it.
-            webhook:
-              ALLOWED_HOST_LIST: private
+            security:
+              ALLOWED_HOST_LIST: "private:12000"
             service:
               DISABLE_REGISTRATION: true
         # SQLite on one RWO volume: never run two pods at once.

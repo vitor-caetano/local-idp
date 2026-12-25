@@ -11,9 +11,9 @@
 - ArgoCD installed by `./provision/bootstrap-argocd.sh` with `platform/0-bootstrap/argocd-values.yaml`.
   Besides the health checks, the values carry the read-only `backstage` account (phase 5 mints its
   token) and the cluster-wide ignores for fields that cannot live in Git: the conversion strategy
-  `None` the API server adds to CRDs, the empty `labels` and `annotations` maps the Kyverno chart
-  renders on its CRDs, and the deprecated `validationFailureAction` Kyverno copies onto every
-  ClusterPolicy. Each ignore matches only that value, so a real change still shows as drift
+  `None` the API server adds to CRDs and the empty `labels` and `annotations` maps the Kyverno chart
+  renders on its CRDs. Each ignore matches only that value, so a real change still shows as drift
+- Argo CD checks each ValidatingPolicy through `status.conditionStatus.ready`
 - The Backstage image built and pushed by `devbox run build-backstage` **before** seeding.
   Seeding starts every wave; without the image, Backstage (wave 5) sits in ImagePullBackOff and holds
   wave 6 (routes and the policy baseline) with it

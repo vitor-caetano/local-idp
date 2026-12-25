@@ -13,7 +13,12 @@ ENROL_LABEL = "local-idp.dev/policy"
 
 def _policies(tree):
     for path, doc in tree_docs(tree):
-        if doc.get("kind") == "ClusterPolicy":
+        assert doc.get("kind") != "ClusterPolicy", f"Kyverno 1.20 ignores {path}"
+        if doc.get("kind") == "ValidatingPolicy":
+            assert doc["apiVersion"] == "policies.kyverno.io/v1"
+            assert doc["spec"]["validations"] and all(
+                rule.get("expression") for rule in doc["spec"]["validations"]
+            )
             yield path, doc
 
 
@@ -22,35 +27,38 @@ def test_there_are_policies_to_check(tree):
 
 
 def test_every_rule_ships_audit(tree):
-    # The reference ships everything Audit. Your working copy may hold the golden-path set at
-    # Enforce once phase 7 flips it; the baseline stays Audit in both, permanently.
-    enforcing = []
+    golden_actions = set()
     for _, doc in _policies(tree):
-        flippable = tree != SOLUTION and doc["metadata"]["name"].startswith("golden-path-")
-        allowed = {"Audit", "Enforce"} if flippable else {"Audit"}
-        enforcing += [f"{doc['metadata']['name']}/{rule['name']}"
-                      for rule in doc["spec"]["rules"]
-                      if rule.get("validate", {}).get("failureAction") not in allowed]
-    assert not enforcing, (
-        f"rules not in Audit: {enforcing}. Only the golden-path set in your working copy is ever "
-        "flipped to Enforce, in phase 7."
-    )
+        name = doc["metadata"]["name"]
+        actions = doc["spec"]["validationActions"]
+        if tree != SOLUTION and name.startswith("golden-path-"):
+            assert actions in (["Audit"], ["Deny"]), name
+            golden_actions.add(actions[0])
+        else:
+            assert actions == ["Audit"], name
+    assert len(golden_actions) <= 1, "Flip all golden-path policies together"
 
 
 def test_no_policy_uses_the_deprecated_spec_level_action(tree):
     offenders = [doc["metadata"]["name"] for _, doc in _policies(tree)
                  if "validationFailureAction" in doc["spec"]]
-    assert not offenders, f"use rule-level validate.failureAction: {offenders}"
+    assert not offenders, f"use spec.validationActions: {offenders}"
 
 
 def test_every_rule_is_scoped_to_the_enrolment_label(tree):
     offenders = []
     for _, doc in _policies(tree):
-        for rule in doc["spec"]["rules"]:
-            for block in rule["match"].get("any", []) + rule["match"].get("all", []):
-                labels = block["resources"].get("namespaceSelector", {}).get("matchLabels", {})
-                if labels.get(ENROL_LABEL) != "enforce":
-                    offenders.append(f"{doc['metadata']['name']}/{rule['name']}")
+        match = doc["spec"]["matchConstraints"]
+        labels = match.get("namespaceSelector", {}).get("matchLabels", {})
+        if labels != {ENROL_LABEL: "enforce"}:
+            offenders.append(doc["metadata"]["name"])
+        assert match["resourceRules"] == [{
+            "apiGroups": [""], "apiVersions": ["v1"],
+            "resources": ["pods"], "operations": ["CREATE", "UPDATE"],
+        }]
+        controllers = doc["spec"]["autogen"]["podControllers"]["controllers"]
+        assert {"deployments", "replicasets", "statefulsets", "daemonsets",
+                "replicationcontrollers", "jobs", "cronjobs"} <= set(controllers)
     assert not offenders, f"rules not scoped to {ENROL_LABEL}=enforce: {offenders}"
 
 

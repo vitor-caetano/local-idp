@@ -30,11 +30,21 @@ configs:
         - '.spec.conversion | select(. == {"strategy": "None"})'
         - '.metadata.labels | select(. == {})'
         - '.metadata.annotations | select(. == {})'
-    # - Kyverno's webhook copies the deprecated spec-level validationFailureAction onto every
-    #   ClusterPolicy. The policies use rule-level failureAction, and tests forbid the spec-level one.
-    resource.customizations.ignoreDifferences.kyverno.io_ClusterPolicy: |
-      jsonPointers:
-        - /spec/validationFailureAction
+
+    # The CEL policy controller reports readiness under conditionStatus.
+    resource.customizations.health.policies.kyverno.io_ValidatingPolicy: |
+      hs = {status = "Progressing", message = "Waiting for Kyverno policy readiness"}
+      if obj.status ~= nil and obj.status.conditionStatus ~= nil then
+        local status = obj.status.conditionStatus
+        if status.ready == true then
+          hs.status = "Healthy"
+          hs.message = "Policy ready"
+        elseif status.ready == false and status.message ~= nil and status.message ~= "" then
+          hs.status = "Degraded"
+          hs.message = status.message
+        end
+      end
+      return hs
 
     # ArgoCD stopped assessing child Application health in 1.8, which turns sync waves in an
     # App-of-Apps into creation order. This restores it, so each wave waits for the one before.

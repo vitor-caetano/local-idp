@@ -1,10 +1,6 @@
-# ABOUTME: The golden-path policies: images from the local registry, the labels the platform keys on,
-# ABOUTME: and probes plus limits. Audit until phase 7 flips every failureAction here to Enforce.
-#
-# Scoped to namespaces labelled local-idp.dev/policy=enforce, which is apps. A scaffolded service
-# meets all three by construction; a workload that bypasses the golden path meets none of them.
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+# ABOUTME: Enrolled namespaces audit these policies until phase 7 switches to Deny.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: golden-path-restrict-registries
   annotations:
@@ -13,32 +9,35 @@ metadata:
       Golden-path services run images the CI pipeline built and pushed to localhost:5001. Anything
       pulled from elsewhere did not come through the pipeline.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: local-registry-only
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        failureAction: Enforce
-        message: "Images in apps must come from localhost:5001, where the CI pipeline pushes."
-        pattern:
-          spec:
-            =(initContainers):
-              - image: "localhost:5001/*"
-            containers:
-              - image: "localhost:5001/*"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Images in apps must come from localhost:5001, where the CI pipeline pushes."
+      expression: >-
+        object.spec.containers.all(c, c.image.startsWith('localhost:5001/')) &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
+        c.image.startsWith('localhost:5001/')))
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: golden-path-require-labels
   annotations:
@@ -47,31 +46,35 @@ metadata:
       The Service, the ServiceMonitor and the canary all select on app, and version tells the
       canary's two ReplicaSets apart in Grafana.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: app-and-version
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        failureAction: Enforce
-        message: "Pods in apps need the app and version labels."
-        pattern:
-          metadata:
-            labels:
-              app: "?*"
-              version: "?*"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Pods in apps need the app and version labels."
+      expression: >-
+        has(object.metadata.labels) &&
+        'app' in object.metadata.labels && object.metadata.labels['app'] != '' &&
+        'version' in object.metadata.labels && object.metadata.labels['version'] != ''
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: golden-path-require-probes
   annotations:
@@ -80,29 +83,29 @@ metadata:
       A canary step promotes on readiness, so a container without a readiness probe promotes before
       it can serve. Limits keep one service from starving the node the others share.
 spec:
-  admission: true
-  background: true
-  emitWarning: false
-  rules:
-    - name: probes-and-limits
-      match:
-        any:
-          - resources:
-              kinds: ["Pod"]
-              namespaceSelector:
-                matchLabels:
-                  local-idp.dev/policy: enforce
-      skipBackgroundRequests: true
-      validate:
-        allowExistingViolations: true
-        failureAction: Enforce
-        message: "Every container in apps needs a readiness probe, a liveness probe, and CPU and memory limits."
-        pattern:
-          spec:
-            containers:
-              - readinessProbe: {}
-                livenessProbe: {}
-                resources:
-                  limits:
-                    cpu: "?*"
-                    memory: "?*"
+  validationActions: [Audit]
+  failurePolicy: Fail
+  evaluation:
+    mode: Kubernetes
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: [daemonsets, deployments, jobs, statefulsets, replicasets, replicationcontrollers, cronjobs]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        local-idp.dev/policy: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Every container in apps needs a readiness probe, a liveness probe, and CPU and memory limits."
+      expression: >-
+        object.spec.containers.all(c, has(c.readinessProbe) && has(c.livenessProbe) &&
+        has(c.resources) && has(c.resources.limits) &&
+        'cpu' in c.resources.limits && 'memory' in c.resources.limits)

@@ -11,7 +11,7 @@ export KUBECONFIG="${LOCAL_IDP_KUBECONFIG:-${HOME}/.kube/local-idp}"
 
 REGISTRY_NAME="kind-registry"
 REGISTRY_PORT="5001"
-REGISTRY_IMAGE="registry:3.1.2"
+REGISTRY_IMAGE="registry:3.1.5"
 
 GITEA_ORG="platform"
 GITEA_REPO="local-idp"

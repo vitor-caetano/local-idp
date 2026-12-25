@@ -1,4 +1,4 @@
-# ABOUTME: The three golden-path policies, scoped to apps. They ship Audit; phase 7 flips them to Enforce
+# ABOUTME: The three golden-path policies, scoped to apps. They ship Audit; phase 7 flips them to Deny
 # ABOUTME: with one commit. The foundation baseline is a separate set and stays Audit.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

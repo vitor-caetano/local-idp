@@ -49,8 +49,8 @@ Docker (Rancher Desktop, dockerd engine) with at least 14 GiB and 6 CPUs, and th
 3. **An image `repository` must not repeat the registry host.**
 4. **The runtime user must be able to traverse its working directory.**
 5. **Read shared credentials from one Secret.** Never a second hardcoded copy.
-6. **Install first, enforce last.** Every Kyverno policy ships `failureAction: Audit`. The one flip
-   to Enforce is the golden-path set, in phase 7.
+6. **Install first, enforce last.** Every Kyverno policy ships `validationActions: [Audit]`. The one flip
+   to Deny is the golden-path set, in phase 7.
 7. **Every custom resource the platform waits on has an ArgoCD health check**, or ArgoCD reports it
    Healthy regardless.
 8. **Validate before you commit.** `helm template` the chart with your values, round-trip the YAML,
@@ -80,7 +80,7 @@ then stop.
 | 4 | Delivery and automation | Argo Workflows, Argo Events, Argo Rollouts, KEDA |
 | 5 | Developer portal | Backstage image, Postgres from OpenBao, Backstage, every UI routed |
 | 6 | Golden path | The Go service template, CI pipeline, deploy ApplicationSet, golden-path policies in Audit |
-| 7 | Governance | Flip the golden-path policies to Enforce, and the denial demo |
+| 7 | Governance | Flip the golden-path policies to `[Deny]`, and the denial demo |
 
 Each phase has a file in `spec/phases/` with its goal, outputs, test criteria, completion promise
 and stop.

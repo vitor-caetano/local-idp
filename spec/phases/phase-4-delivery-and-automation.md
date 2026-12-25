@@ -23,7 +23,7 @@ Rollouts for canaries, KEDA for scaling.
 - Rollouts canary by replica weight, with no traffic-router plugin. Simpler, and enough to see a
   canary step.
 - KEDA triggers on Prometheus. Kind has no metrics-server, so CPU triggers read nothing.
-- Gitea's `webhook.ALLOWED_HOST_LIST: private` is required, or webhook delivery to a ClusterIP is
+- Gitea's `security.ALLOWED_HOST_LIST: private:12000` is required, or webhook delivery to a ClusterIP is
   silently refused.
 
 **Stop here.**

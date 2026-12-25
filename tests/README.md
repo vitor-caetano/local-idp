@@ -41,7 +41,7 @@ changes anything ArgoCD manages.
 Run `devbox run test tests/test_git_source.py` to check a completed working tree.
 The test renders a temporary reference copy through the Git source script with the working
 tree's Gitea or GitHub URL. It compares file paths and bytes, including the Go skeleton.
-Plane README files are optional. The golden-path file may switch all three rules to Enforce
+Plane README files are optional. The golden-path file may switch all three rules to Deny
 together. A partial switch fails. An absent working tree skips this comparison.
 
 Run live gates at their own phase. Phase 0 expects no ArgoCD namespace. Phase 2 expects Audit

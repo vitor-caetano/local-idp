@@ -93,7 +93,7 @@ Backstage only through an ExternalSecret.
 
 Kyverno, every rule scoped to namespaces labelled `local-idp.dev/policy=enforce` (only `apps`). Two
 sets: the foundation `policy-baseline` (Audit, permanently) and `golden-path-policies` (Audit until
-phase 7, then Enforce).
+phase 7, then Deny).
 
 ## Observability
 

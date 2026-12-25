@@ -1,6 +1,8 @@
 # ABOUTME: Host-build Dockerfile for the platform's Backstage image. Expects the create-app repo to be
 # ABOUTME: built (yarn build:backend) before docker build; the image unpacks and runs the bundle.
-FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6
+FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
+
+FROM base AS builder
 
 ENV NODE_ENV=production
 # Keep the platform scaffolder runtime options across the upgrade.
@@ -30,6 +32,14 @@ RUN --mount=type=cache,target=/home/node/.cache/yarn,uid=1000,gid=1000 \
 
 COPY --chown=node:node packages/backend/dist/bundle.tar.gz app-config.yaml app-config.production.yaml ./
 RUN tar xzf bundle.tar.gz && rm bundle.tar.gz
+
+# Only the built app and Node are needed at runtime. Keep compilers and npm out.
+FROM base
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+ENV NODE_ENV=production NODE_OPTIONS="--no-node-snapshot"
+WORKDIR /app
+COPY --from=builder --chown=node:node /app/ ./
+USER node
 
 ENTRYPOINT ["node", "packages/backend"]
 CMD ["--config", "app-config.production.yaml"]

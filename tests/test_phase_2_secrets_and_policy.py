@@ -25,20 +25,18 @@ def test_demo_secret_materialized():
 
 
 def test_every_rule_is_audit():
-    enforcing = []
-    for policy in get_json("get", "clusterpolicies")["items"]:
-        for rule in policy["spec"]["rules"]:
-            action = rule.get("validate", {}).get("failureAction")
-            if action and action != "Audit":
-                enforcing.append(f"{policy['metadata']['name']}/{rule['name']}")
-    assert not enforcing, f"rules enforcing before phase 7: {enforcing}"
+    policies = get_json("get", "validatingpolicies.policies.kyverno.io")["items"]
+    assert len(policies) >= 4
+    for policy in policies:
+        assert policy["spec"]["validationActions"] == ["Audit"], policy["metadata"]["name"]
+        assert policy["status"]["conditionStatus"]["ready"], policy["metadata"]["name"]
 
 
 def test_audit_admits_and_reports():
     pod = {
         "apiVersion": "v1", "kind": "Pod",
         "metadata": {"name": "phase2-audit-probe", "namespace": "apps"},
-        "spec": {"containers": [{"name": "c", "image": "busybox:1.37",
+        "spec": {"containers": [{"name": "c", "image": "busybox:1.38.0",
                                  "command": ["sleep", "300"]}]},
     }
     kubectl("delete", "pod", "phase2-audit-probe", "-n", "apps", "--ignore-not-found")

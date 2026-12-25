@@ -460,7 +460,7 @@
     </svg>
     <figcaption>The golden path needs a Git host that can call into the cluster. Gitea's push webhook
     reaches the Argo Events EventSource on the pod network, which GitHub could not do without a public
-    tunnel. Gitea allows that call because <code>webhook.ALLOWED_HOST_LIST: private</code> is set.</figcaption>
+    tunnel. Gitea allows that call because <code>security.ALLOWED_HOST_LIST: private:12000</code> is set.</figcaption>
   </figure>
 </section>
 

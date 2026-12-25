@@ -22,10 +22,12 @@ EOF
 }
 
 log "1. A Pod pulling docker.io/library/nginx:latest into apps, where golden-path services run:"
-if manifest apps | kubectl apply -f - 2>&1; then
+if result="$(manifest apps | kubectl apply -f - 2>&1)"; then
     kubectl delete pod bypass-the-golden-path -n apps --wait=false >/dev/null
-    die "it was admitted. Are the golden-path-* policies at failureAction: Enforce, and pushed?"
+    die "it was admitted. Are the golden-path-* policies at validationActions: [Deny], and pushed?"
 fi
+printf '%s\n' "$result"
+[[ "$result" == *golden-path-restrict-registries* ]] || die "unexpected failure, registry policy denial required"
 
 log ""
 log "2. The same Pod in default, which is not enrolled (server-side dry run, nothing is created):"
