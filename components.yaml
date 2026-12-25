@@ -262,7 +262,7 @@ components:
     app_version: "v1.9.14"
     namespace: argo-events
     phase: 4
-    notes: "The chart installs no EventBus. The CI pipeline declares JetStream 2.14.11 with config reloader 0.25.0."
+    notes: "The chart installs no EventBus. The CI pipeline declares JetStream 2.14.11 with config reloader 0.25.0 and metrics exporter 0.20.3."
 
   - name: argo-rollouts
     display_name: "Argo Rollouts"

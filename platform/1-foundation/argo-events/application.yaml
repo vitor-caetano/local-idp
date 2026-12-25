@@ -25,7 +25,7 @@ spec:
             versions:
               - version: "2.14.11"
                 natsImage: nats:2.14.11@sha256:58d48332a141c3659b2fae4aa1497ef6723cd7f106c6fe66635e9f79f142d85d
-                metricsExporterImage: natsio/prometheus-nats-exporter:0.20.1
+                metricsExporterImage: natsio/prometheus-nats-exporter:0.20.3@sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255
                 configReloaderImage: natsio/nats-server-config-reloader:0.25.0@sha256:24bacde6b844f8875f93424ed153d33b3d9e9367fcccc14b683eb71fab3a4d8c
                 startCommand: /nats-server
   destination:

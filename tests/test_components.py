@@ -101,6 +101,7 @@ def test_provisioning_and_build_images_match_inventory():
         mapping, = [entry for entry in jetstream_mappings if entry["version"] == jetstream_version]
         assert mapping["natsImage"].startswith(f"nats:{jetstream_version}@sha256:")
         assert "@sha256:" in mapping["configReloaderImage"]
+        assert "@sha256:" in mapping["metricsExporterImage"]
         workflow = yaml.safe_load((service / "ci-pipeline/manifests/workflowtemplate.yaml").read_text())
         images = [t["container"]["image"] for t in workflow["spec"]["templates"] if "container" in t]
         assert sorted(images) == sorted([pins["golang"]] * 3 + [pins["buildkit"]])
