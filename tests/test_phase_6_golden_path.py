@@ -5,7 +5,7 @@ import json
 import pytest
 
 from conftest import (assert_apps_healthy, get_json, host_curl, incluster_curl, kubectl,
-                      local_ca_file, secret_value)
+                      local_ca_file, secret_value, condition_true, wait_for)
 
 SERVICE = "hello-go"
 
@@ -20,6 +20,22 @@ def test_self_service_apps_healthy():
 def test_events_deployed(kind, name):
     conds = get_json("get", kind, name, "-n", "argo-events").get("status", {}).get("conditions", [])
     assert conds and all(c["status"] == "True" for c in conds), conds
+
+
+def test_webhook_ready_before_scaffolding():
+    # Deployed=True can precede both the JetStream quorum and the HTTP listener.
+    def ready():
+        for selector, count in (("eventbus-name=default", 3), ("sensor-name=ci-go-service", 1),
+                                ("eventsource-name=gitea", 1)):
+            pods = get_json("get", "pods", "-n", "argo-events", "-l", selector)["items"]
+            if sum(condition_true(p, "Ready") for p in pods) < count:
+                return False
+        # A GET cannot publish a push event. A method rejection proves the listener is up.
+        body, code = incluster_curl("http://gitea-eventsource-svc.argo-events.svc:12000/push",
+                                    ns="gitea")
+        return code == "400" and body.strip() == "http method does not match"
+
+    wait_for(ready, interval=5, message="JetStream, CI sensor and Gitea webhook listener")
 
 
 @pytest.fixture(scope="module")

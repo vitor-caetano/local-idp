@@ -16,6 +16,17 @@ with no step outside Git.
   Prometheus and the KEDA query have a series from the first scrape, and `main_test.go` proves it
 - A service named `hello-go` scaffolded from the Backstage template
 
+Before scaffolding, run the readiness gate with the cluster test variables set.
+
+```bash
+uv run --group test pytest tests/test_phase_6_golden_path.py -k webhook_ready
+```
+
+The Argo Events resources can report Deployed before their pods accept requests. This check
+waits for all three JetStream pods and the sensor, then verifies the listener from Gitea's
+namespace. If the first delivery failed, push an empty commit to the service repo after the
+gate passes. Run the full phase 6 suite after CI and the rollout finish.
+
 **Test criteria (`tests/test_phase_6_golden_path.py`):**
 - The three self-service Applications are Synced and Healthy
 - EventBus, EventSource and Sensor report every condition True

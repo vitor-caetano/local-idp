@@ -10,6 +10,8 @@ Applied by `../0-bootstrap/self-service-app.yaml` at the start of phase 6.
 | `go-service/` | none | The Backstage template and its skeleton. Read by Backstage, never applied to the cluster |
 | `catalog/` | none | The Backstage org file (the `platform-team` group) |
 
+Before creating the first service, run the webhook readiness check in `spec/phases/phase-6-golden-path.md`.
+
 ## The loop
 
 1. Backstage runs the `go-service` template. It renders the skeleton and publishes a public repo to
@@ -24,7 +26,7 @@ Applied by `../0-bootstrap/self-service-app.yaml` at the start of phase 6.
 5. The service answers at `https://<name>.localtest.me`, Prometheus scrapes its `/metrics`, and KEDA
    scales it on request rate.
 
-The first sync, before CI has pushed an image, points at the tag `initial`, which does not exist.
+The first sync, before CI has pushed an image, points at the tag `0.0.0`, which does not exist.
 The Rollout shows `ImagePullBackOff` for the minute it takes the first build to finish.
 
 ## Admission rules
