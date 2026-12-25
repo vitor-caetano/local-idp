@@ -1,7 +1,8 @@
-// Command ${{ values.name }} is a golden-path HTTP service.
+// ${{ values.name }}: ${{ values.description }}
 //
-// Standard library only, so there is no go.sum to keep in step and the CI build needs no module
-// download. /metrics writes the Prometheus text format by hand for the one counter KEDA scales on.
+// A golden-path service from local-idp. Standard library only, so there is no go.sum to keep
+// current. It answers on / and serves its own request counter on /metrics in the Prometheus text
+// format; the ServiceMonitor adds the service label when Prometheus scrapes it.
 package main
 
 import (
@@ -9,50 +10,64 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"sync/atomic"
-	"time"
+	"sort"
+	"sync"
 )
 
 const serviceName = "${{ values.name }}"
 
-type server struct {
-	requests atomic.Uint64
+// requestCounter counts handled requests by path and status code.
+type requestCounter struct {
+	mu     sync.Mutex
+	counts map[[2]string]uint64
 }
 
-func (s *server) routes() *http.ServeMux {
+// newRequestCounter starts the series for / at zero, so Prometheus and the KEDA query see the
+// service from its first scrape rather than only after its first request.
+func newRequestCounter() *requestCounter {
+	return &requestCounter{counts: map[[2]string]uint64{{"/", "200"}: 0}}
+}
+
+func (c *requestCounter) inc(path string, code int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.counts[[2]string{path, fmt.Sprint(code)}]++
+}
+
+func (c *requestCounter) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
+	c.mu.Lock()
+	keys := make([][2]string, 0, len(c.counts))
+	for k := range c.counts {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i][0]+keys[i][1] < keys[j][0]+keys[j][1] })
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+	fmt.Fprintln(w, "# HELP http_requests_total Requests handled, by path and status code.")
+	fmt.Fprintln(w, "# TYPE http_requests_total counter")
+	for _, k := range keys {
+		fmt.Fprintf(w, "http_requests_total{path=%q,code=%q} %d\n", k[0], k[1], c.counts[k])
+	}
+	c.mu.Unlock()
+}
+
+func newMux(counter *requestCounter) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", s.handleRoot)
-	mux.HandleFunc("GET /healthz", handleHealthz)
-	mux.HandleFunc("GET /metrics", s.handleMetrics)
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, "hello from %s\n", serviceName)
+		counter.inc("/", http.StatusOK)
+	})
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintln(w, "ok")
+	})
+	mux.Handle("GET /metrics", counter)
 	return mux
 }
 
-func (s *server) handleRoot(w http.ResponseWriter, _ *http.Request) {
-	s.requests.Add(1)
-	fmt.Fprintf(w, "hello from %s\n", serviceName)
-}
-
-func handleHealthz(w http.ResponseWriter, _ *http.Request) {
-	fmt.Fprintln(w, "ok")
-}
-
-func (s *server) handleMetrics(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintln(w, "# HELP http_requests_total Requests served on /.")
-	fmt.Fprintln(w, "# TYPE http_requests_total counter")
-	fmt.Fprintf(w, "http_requests_total %d\n", s.requests.Load())
-}
-
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	addr := ":8080"
+	if port := os.Getenv("PORT"); port != "" {
+		addr = ":" + port
 	}
-	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           (&server{}).routes(),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-	log.Printf("%s listening on %s", serviceName, srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+	log.Printf("%s listening on %s", serviceName, addr)
+	log.Fatal(http.ListenAndServe(addr, newMux(newRequestCounter())))
 }

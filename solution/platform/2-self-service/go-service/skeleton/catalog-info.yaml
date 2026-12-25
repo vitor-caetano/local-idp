@@ -4,21 +4,15 @@ metadata:
   name: ${{ values.name }}
   description: ${{ values.description }}
   annotations:
-    argocd/app-name: svc-${{ values.name }}
     backstage.io/kubernetes-id: ${{ values.name }}
     # The Kubernetes plugin looks resources up by label. Without this it searches for
     # backstage.io/kubernetes-id, which the manifests do not carry; they label everything app.
     backstage.io/kubernetes-label-selector: app=${{ values.name }}
     backstage.io/kubernetes-namespace: apps
+    argocd/app-name: svc-${{ values.name }}
   links:
-    - url: https://${{ values.name }}.localtest.me
+    - url: https://${{ values.name }}.localtest.me/
       title: Service
-    - url: https://workflows.localtest.me/workflows/ci
-      title: CI runs
-    - url: https://argocd.localtest.me/applications/argocd/svc-${{ values.name }}
-      title: Deployment
-    - url: https://grafana.localtest.me
-      title: Grafana
 spec:
   type: service
   lifecycle: experimental

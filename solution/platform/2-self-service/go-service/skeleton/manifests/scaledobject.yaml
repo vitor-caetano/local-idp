@@ -1,5 +1,4 @@
-# Scales on request rate from Prometheus. More than 5 requests per second per replica adds one.
-# Try it: hey -z 60s https://${{ values.name }}.localtest.me/  (with the local CA trusted)
+# Scales the Rollout on request rate. Kind has no metrics-server, so a CPU trigger reads nothing.
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
@@ -9,12 +8,11 @@ spec:
     apiVersion: argoproj.io/v1alpha1
     kind: Rollout
     name: ${{ values.name }}
-  minReplicaCount: 1
-  maxReplicaCount: 3
-  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 5
   triggers:
     - type: prometheus
       metadata:
         serverAddress: http://kube-prometheus-stack-prometheus.observability.svc:9090
-        query: sum(rate(http_requests_total{namespace="apps",service="${{ values.name }}"}[1m]))
+        query: sum(rate(http_requests_total{service="${{ values.name }}"}[1m]))
         threshold: "5"

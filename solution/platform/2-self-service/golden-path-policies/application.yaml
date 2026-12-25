@@ -1,22 +1,18 @@
-# ABOUTME: The golden-path Kyverno rules. Ships Audit; phase 7 flips failureAction to Enforce in Git,
-# ABOUTME: which is the one sanctioned move from Audit to Enforce on this platform.
+# ABOUTME: The three golden-path policies, scoped to apps. They ship Audit; phase 7 flips them to Enforce
+# ABOUTME: with one commit. The foundation baseline is a separate set and stays Audit.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: golden-path-policies
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "2"
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   project: default
   source:
     repoURL: REPLACE_WITH_PLATFORM_REPO_URL
     targetRevision: main
     path: platform/2-self-service/golden-path-policies/manifests
-    directory:
-      recurse: true
   destination:
     server: https://kubernetes.default.svc
   syncPolicy:
@@ -25,9 +21,3 @@ spec:
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
-    retry:
-      limit: 5
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m

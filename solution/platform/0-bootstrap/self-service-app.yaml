@@ -1,15 +1,10 @@
-# ABOUTME: Self-service App-of-Apps, applied at the start of phase 6. Brings up the golden path:
-# ABOUTME: the CI pipeline, the deploy ApplicationSet and its AppProject, and the golden-path policies.
-#
-# go-service/ is a Backstage template, not a Kubernetes manifest, and has no application.yaml, so
-# the include pattern skips it.
+# ABOUTME: The self-service App-of-Apps. Reads every */application.yaml under 2-self-service: the CI
+# ABOUTME: pipeline, the deploy ApplicationSet and the golden-path policies. Applied once, in phase 6.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: platform-self-service
   namespace: argocd
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:

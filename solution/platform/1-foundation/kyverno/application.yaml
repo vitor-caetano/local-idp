@@ -1,21 +1,29 @@
-# ABOUTME: Kyverno, the admission policy engine. Installed in wave 1; its policies arrive last
-# ABOUTME: (policy-baseline, wave 6) and all ship in Audit. Install first, enforce last.
+# ABOUTME: Wave 3. Kyverno, installed with no policy. policy-baseline (wave 6) and the golden-path set
+# ABOUTME: (phase 6) add policies, every rule in Audit until phase 7 flips the golden-path set.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: kyverno
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   project: default
   source:
     repoURL: https://kyverno.github.io/kyverno
-    # Chart version, not the app version. Chart 3.8.1 ships Kyverno v1.18.1.
     chart: kyverno
     targetRevision: 3.8.1
+    helm:
+      releaseName: kyverno
+      valuesObject:
+        admissionController:
+          replicas: 1
+        backgroundController:
+          replicas: 1
+        cleanupController:
+          replicas: 1
+        reportsController:
+          replicas: 1
   destination:
     server: https://kubernetes.default.svc
     namespace: kyverno
@@ -24,11 +32,4 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
-      - CreateNamespace=true
       - ServerSideApply=true
-    retry:
-      limit: 5
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m

@@ -1,50 +1,39 @@
-# ABOUTME: Backstage golden-path template. Scaffolds a Go HTTP service into the Gitea services org,
-# ABOUTME: which CI builds and the golden-path ApplicationSet deploys to https://<name>.localtest.me.
-#
-# Backstage reads this file from ${PLATFORM_RAW_BASE}/platform/2-self-service/go-service/template.yaml
-# (see images/backstage/app-config.production.yaml). The skeleton sits next to it and is fetched
-# relative to it.
+# ABOUTME: The golden path: a Go HTTP service, published to the Gitea services org and registered in
+# ABOUTME: the catalog. Gitea's org webhook starts CI; the ApplicationSet deploys whatever lands there.
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: go-service
   title: Go service
   description: >-
-    A Go HTTP service with health and metrics endpoints, built by the platform CI pipeline and
-    deployed as a canary Rollout, scaled by KEDA, and scraped by Prometheus.
-  tags:
-    - go
-    - recommended
+    A Go HTTP service on the standard library, built in the cluster, deployed as a canary Rollout,
+    routed at https://<name>.localtest.me and scaled by KEDA.
+  tags: [go, golden-path]
 spec:
   owner: group:default/platform-team
   type: service
   parameters:
     - title: Service
-      required:
-        - name
+      required: [name, owner]
       properties:
         name:
           title: Name
           type: string
-          description: >-
-            Lowercase, digits and hyphens. Becomes the repo name, the Kubernetes names, and the
-            hostname <name>.localtest.me.
-          pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+          description: Lowercase, digits and dashes. Becomes the repo, the image and the hostname.
+          pattern: '^[a-z][a-z0-9-]{1,28}[a-z0-9]$'
           ui:autofocus: true
         description:
           title: Description
           type: string
-          description: One line on what this service does.
-          default: A Go HTTP service from the golden path.
+          default: A Go service from the local-idp golden path.
         owner:
           title: Owner
           type: string
-          description: The owning group.
           default: group:default/platform-team
           ui:field: OwnerPicker
           ui:options:
             catalogFilter:
-              kind: [Group]
+              kind: Group
   steps:
     - id: fetch
       name: Render the skeleton
@@ -53,35 +42,32 @@ spec:
         url: ./skeleton
         values:
           name: ${{ parameters.name }}
-          description: ${{ parameters.description }}
+          # publish:gitea needs a description, and the form leaves it optional.
+          description: ${{ parameters.description or 'A Go service from the local-idp golden path.' }}
           owner: ${{ parameters.owner }}
 
-    # Public, so the ApplicationSet and the CI clone read it anonymously. Needs
-    # @backstage/plugin-scaffolder-backend-module-gitea and an integrations.gitea entry.
     - id: publish
       name: Publish to Gitea
       action: publish:gitea
       input:
         repoUrl: gitea-http.gitea.svc:3000?owner=services&repo=${{ parameters.name }}
-        # publish:gitea requires a description, and a cleared form field arrives as nothing.
-        description: ${{ parameters.description or "A Go HTTP service from the golden path." }}
-        repoVisibility: public
+        description: ${{ parameters.description or 'A Go service from the local-idp golden path.' }}
         defaultBranch: main
+        repoVisibility: public
 
     - id: register
       name: Register in the catalog
       action: catalog:register
       input:
-        # Built explicitly: publish:gitea's repoContentsUrl output drops the branch
-        # (.../src/branch/catalog-info.yaml), and the catalog rejects that URL with 400.
-        catalogInfoUrl: http://gitea-http.gitea.svc:3000/services/${{ parameters.name }}/src/branch/main/catalog-info.yaml
+        # publish:gitea's repoContentsUrl drops the branch, so the catalog URL is built explicitly.
+        catalogInfoUrl: http://gitea-http.gitea.svc:3000/services/${{ parameters.name }}/raw/branch/main/catalog-info.yaml
 
   output:
     links:
       - title: Repository
-        url: ${{ steps.publish.output.remoteUrl }}
+        url: ${{ steps['publish'].output.remoteUrl }}
       - title: Open in catalog
         icon: catalog
-        entityRef: ${{ steps.register.output.entityRef }}
-      - title: Service (live after the first CI run)
-        url: https://${{ parameters.name }}.localtest.me
+        entityRef: ${{ steps['register'].output.entityRef }}
+      - title: Service (after CI and the canary finish)
+        url: https://${{ parameters.name }}.localtest.me/

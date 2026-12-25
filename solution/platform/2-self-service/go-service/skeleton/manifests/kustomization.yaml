@@ -1,5 +1,5 @@
-# The CI pipeline rewrites newTag after every build. "initial" does not exist in the registry, so
-# the very first sync shows ImagePullBackOff until the first build finishes.
+# The CI pipeline rewrites newTag after every build and commits it with [skip ci]. ArgoCD deploys
+# whatever tag is here; nothing else changes what runs.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: apps
@@ -10,6 +10,7 @@ resources:
   - servicemonitor.yaml
   - scaledobject.yaml
 images:
-  - name: app
+  - name: service
     newName: localhost:5001/services/${{ values.name }}
-    newTag: "initial"
+    # Replaced by the first CI build, seconds after the repo is created.
+    newTag: 0.0.0

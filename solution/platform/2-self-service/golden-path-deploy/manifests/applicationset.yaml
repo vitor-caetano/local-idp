@@ -1,43 +1,36 @@
-# ABOUTME: One ArgoCD Application per repo in the Gitea services org that has a manifests/ directory.
-# ABOUTME: The Backstage template creates the repo; this is what makes it run.
+# ABOUTME: One svc-<repo> Application per repo in the Gitea services org that has a kustomization in
+# ABOUTME: manifests/. A new repo from the template is deployed with no change to this tree.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
   name: golden-path-services
   namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
 spec:
   goTemplate: true
-  goTemplateOptions:
-    - missingkey=error
+  goTemplateOptions: ["missingkey=error"]
   generators:
     - scmProvider:
-        # Rescan every minute, so a freshly scaffolded service gets its Application quickly.
-        requeueAfterSeconds: 60
-        # The generator's .url is the SSH clone URL unless told otherwise, and Gitea's SSH URL
-        # (git@git.example.com:...) is neither reachable nor permitted by the AppProject.
+        # The SCM generator's url defaults to the SSH clone URL, which ArgoCD cannot read without a
+        # key. The HTTP one is built from Gitea's ROOT_URL, the in-cluster address.
         cloneProtocol: https
+        requeueAfterSeconds: 30
         gitea:
-          owner: services
           api: http://gitea-http.gitea.svc:3000
-          allBranches: false
+          owner: services
+          insecure: true
           tokenRef:
             secretName: gitea-scm-token
             key: token
         filters:
-          - pathsExist:
-              - manifests
+          - pathsExist: [manifests/kustomization.yaml]
   template:
     metadata:
       name: "svc-{{ .repository }}"
       labels:
-        local-idp.dev/golden-path: go-service
+        local-idp.dev/golden-path: service
     spec:
       project: golden-path-services
       source:
-        # Gitea's HTTP clone URL. Gitea builds it from the host the API call came in on, which is
-        # gitea-http.gitea.svc:3000, so it matches the AppProject's sourceRepos.
         repoURL: "{{ .url }}"
         targetRevision: "{{ .branch }}"
         path: manifests
