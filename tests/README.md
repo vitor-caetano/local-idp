@@ -7,6 +7,7 @@ The ones marked "both trees" also check your `platform/` working copy once it ex
 
 | File | What it holds |
 |---|---|
+| `test_devbox.py` | Tool pins, argument forwarding, phase selection and context guards |
 | `test_components.py` | Every component pinned, the lock file current, every chart Application on its pin |
 | `test_platform_contract.py` | The defect classes in `AGENTS.md` that a manifest can show without a cluster |
 | `test_argocd_health_checks.py` | Every shipped kind has a health decision |
@@ -17,20 +18,27 @@ The ones marked "both trees" also check your `platform/` working copy once it ex
 | `test_golden_path_template.py` | The template renders to manifests the AppProject, Gateway and policies accept, and its Go code passes `go test` |
 | `test_writing_standards.py` | No dashes or banned words in any Markdown |
 
-**Cluster-bound** tests, `test_phase_N_*.py`, are the phase gates. They skip unless both variables
-are set, and abort if the current context is not the expected one:
+Run `devbox run test` for cluster-free checks. For a phase gate, Devbox sets
+`KUBECONFIG_FILE` and `EXPECTED_CONTEXT` after checking the dedicated kubeconfig.
 
 ```bash
-KUBECONFIG_FILE=$HOME/.kube/local-idp EXPECTED_CONTEXT=kind-local-idp \
-  uv run --group test pytest tests/test_phase_3_observability.py -v
+devbox run test-phase 3 -v
+devbox run test-cluster tests/test_phase_7_governance.py --collect-only
+devbox run test-live
 ```
+
+Use `test-live` on the completed platform. It checks the running service and requires
+`services/hello-go` to exist. It excludes the empty-cluster assertion, the registry write probe,
+the two Audit-only assertions and the retained Workflow check. Run `test-phase 6` within 24 hours
+of a build for that last check. Always give `test-cluster` a file or selector to avoid combining
+incompatible gates.
 
 Some phase tests create short-lived probe pods or Workflows and delete them afterwards. None of them
 changes anything ArgoCD manages.
 
 ## Reference parity
 
-Run `uv run --group test pytest tests/test_git_source.py` to check a completed working tree.
+Run `devbox run test tests/test_git_source.py` to check a completed working tree.
 The test renders a temporary reference copy through the Git source script with the working
 tree's Gitea or GitHub URL. It compares file paths and bytes, including the Go skeleton.
 Plane README files are optional. The golden-path file may switch all three rules to Enforce

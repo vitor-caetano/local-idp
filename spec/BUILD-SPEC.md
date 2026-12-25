@@ -15,6 +15,13 @@ Prometheus, Loki, Tempo and OpenTelemetry observability plane, the Argo Workflow
 Rollouts stack with KEDA, Backstage, and a golden path that scaffolds a Go service, builds it in the
 cluster, and deploys it as a canary.
 
+## Development commands
+
+From the repository root use `devbox run doctor` before provisioning. Run shell scripts with
+`devbox run ./path/to/script` or inside `devbox shell`. Use `devbox run test` for local checks
+and `devbox run test-phase N` for the current gate. Publish commits with `devbox run push` in
+Gitea mode. Use `devbox run test-live` after phase 7.
+
 ## Starting state
 
 Docker (Rancher Desktop, dockerd engine) with at least 14 GiB and 6 CPUs, and the tools in

@@ -14,7 +14,7 @@
   `None` the API server adds to CRDs, the empty `labels` and `annotations` maps the Kyverno chart
   renders on its CRDs, and the deprecated `validationFailureAction` Kyverno copies onto every
   ClusterPolicy. Each ignore matches only that value, so a real change still shows as drift
-- The Backstage image built and pushed by `./images/backstage/build-and-push.sh` **before** seeding.
+- The Backstage image built and pushed by `devbox run build-backstage` **before** seeding.
   Seeding starts every wave; without the image, Backstage (wave 5) sits in ImagePullBackOff and holds
   wave 6 (routes and the policy baseline) with it
 - Gitea installed, seeded with your tree, and the foundation App-of-Apps applied by
@@ -46,6 +46,6 @@ Later waves keep syncing in the background. Their tests belong to later phases.
 
 **Try the switch:** `./provision/set-git-source.sh github https://github.com/<you>/local-idp.git`,
 push to GitHub, re-apply `root-app.yaml`, and watch every Application change source. Switch back
-with `set-git-source.sh gitea` and `push-to-cluster.sh`.
+with `set-git-source.sh gitea` and `devbox run push`.
 
 **Stop here.**

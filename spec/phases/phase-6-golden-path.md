@@ -16,10 +16,10 @@ with no step outside Git.
   Prometheus and the KEDA query have a series from the first scrape, and `main_test.go` proves it
 - A service named `hello-go` scaffolded from the Backstage template
 
-Before scaffolding, run the readiness gate with the cluster test variables set.
+Before scaffolding, run the readiness gate through Devbox.
 
 ```bash
-uv run --group test pytest tests/test_phase_6_golden_path.py -k webhook_ready
+devbox run test-phase 6 -k webhook_ready
 ```
 
 The Argo Events resources can report Deployed before their pods accept requests. This check

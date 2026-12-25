@@ -27,26 +27,41 @@ No cloud account, no AI plane, no cost to run.
 `solution/platform/` is the finished build, for comparing against rather than copying blind.
 `AGENTS.md` is the project memory your agent reads.
 
-## The short version
+## Local development
+
+Start Rancher Desktop and install Devbox. See [prerequisites](docs/prerequisites.md) for
+the host requirements, full command list and Homebrew alternative.
 
 ```bash
-./provision/create-cluster.sh
-export KUBECONFIG="$HOME/.kube/local-idp"
-cp -a solution/platform/. platform/
-./provision/set-git-source.sh gitea
-./provision/bootstrap-argocd.sh
-PATH="$(brew --prefix node@24)/bin:$PATH" ./images/backstage/build-and-push.sh
-./provision/seed-gitea.sh
-./scripts/smoke-test.sh
+devbox run doctor
+devbox run test
+# For an existing phase 7 cluster
+devbox run status
+devbox run test-live
 ```
 
-Then apply `platform/0-bootstrap/self-service-app.yaml`, open https://backstage.localtest.me, and
-create a service from the **Go service** template.
+## Fresh cluster
+
+Run these commands from the repository root. Each Devbox invocation uses the project kubeconfig.
+
+```bash
+devbox run ./provision/create-cluster.sh
+devbox run test-phase 0
+cp -a solution/platform/. platform/
+devbox run ./provision/set-git-source.sh gitea
+devbox run ./provision/bootstrap-argocd.sh
+devbox run build-backstage
+devbox run ./provision/seed-gitea.sh
+devbox run ./scripts/smoke-test.sh
+```
+
+Follow [the phase gates](spec/BUILD-SPEC.md). In phase 6 apply the self-service root and run
+`devbox run test-phase 6 -k webhook_ready` before scaffolding `hello-go` in Backstage.
 
 ## Tests
 
 ```bash
-uv run --group test pytest
+devbox run test
 ```
 
 Cluster-free by default. See `tests/README.md` for the phase gates.

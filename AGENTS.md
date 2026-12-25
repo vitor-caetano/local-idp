@@ -7,6 +7,11 @@ An agent builds a GitOps Internal Developer Platform on a local Kind cluster fro
 `spec/`, one phase at a time, and `tests/` proves each phase landed. `solution/` is the finished
 build, for when you want to compare rather than debug.
 
+Use Devbox for project tools. Start with `devbox run doctor`. Run scripts through
+`devbox run ./path/to/script` or enter `devbox shell` for a sequence. Use `devbox run status`
+to inspect a cluster and `devbox run test-live` to validate a completed phase 7 deployment.
+Use the documented host alternative only when Devbox is unavailable.
+
 Start with `docs/prerequisites.md`, then `provision/README.md` for the cluster, then
 `spec/BUILD-SPEC.md`. `docs/architecture.md` holds the settled decisions, `docs/decisions.md` the
 dated log of how they were reached, and `docs/what-is-not-included.md` what was left out on purpose.
@@ -38,7 +43,7 @@ Every one of these produces a component that reports Synced, reports Healthy, an
 manifest change:
 
 ```bash
-uv run --group test pytest
+devbox run test
 ```
 
 ## What this repo is
@@ -69,16 +74,16 @@ sized for Kind.
 ## Getting to a running platform
 
 ```bash
-./provision/create-cluster.sh              # local registry + 3-node Kind cluster
+devbox run ./provision/create-cluster.sh              # local registry + 3-node Kind cluster
 export KUBECONFIG="$HOME/.kube/local-idp"
 cp -a solution/platform/. platform/        # or let the agent generate platform/
-./provision/set-git-source.sh gitea        # fills in the Git source placeholders
-./provision/bootstrap-argocd.sh            # the one direct install
-./images/backstage/build-and-push.sh       # Backstage image into localhost:5001
-./provision/seed-gitea.sh                  # installs Gitea, pushes your tree, starts ArgoCD
+devbox run ./provision/set-git-source.sh gitea        # fills in the Git source placeholders
+devbox run ./provision/bootstrap-argocd.sh            # the one direct install
+devbox run build-backstage       # Backstage image into localhost:5001
+devbox run ./provision/seed-gitea.sh                  # installs Gitea, pushes your tree, starts ArgoCD
 ```
 
-Afterwards, `./provision/push-to-cluster.sh` sends each commit to the cluster. Tear down with
+Afterwards, `devbox run push` sends each commit to the cluster. Tear down with
 `./provision/destroy.sh`.
 
 ## Git source
@@ -139,9 +144,8 @@ Cluster-free tests run anywhere. Cluster-bound tests skip themselves unless `KUB
 kubeconfig, on purpose.
 
 ```bash
-uv run --group test pytest
-KUBECONFIG_FILE=$HOME/.kube/local-idp EXPECTED_CONTEXT=kind-local-idp \
-  uv run --group test pytest tests/test_phase_1_foundation.py
+devbox run test
+devbox run test-phase 1
 ```
 
 ## Writing standards for any doc generated here

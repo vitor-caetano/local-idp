@@ -3,10 +3,16 @@
 The prompts that drive each phase, in order. Each says what a good response looks like and what
 usually goes wrong.
 
+## Working environment
+
+Use `devbox run doctor` first. Run project scripts in `devbox shell` or prefix them with
+`devbox run`. Use `devbox run test` for cluster-free checks and `devbox run test-phase N`
+for each phase. For ongoing work after phase 7, use `devbox run test-live`.
+
 ## Two rules the prompts assume
 
 **GitOps.** Your agent writes manifests to `platform/`, commits, and pushes with
-`./provision/push-to-cluster.sh`. It does not run mutating `kubectl`. `.claude/settings.json` makes
+`devbox run push`. It does not run mutating `kubectl`. `.claude/settings.json` makes
 it ask before any `kubectl apply`, `helm install`, `git push` or `./provision/*` script; that pause
 is the policy working.
 
@@ -18,7 +24,7 @@ is the policy working.
 ## Phase 0: preflight and cluster
 
 > Read `spec/BUILD-SPEC.md`, `spec/phases/phase-0-preflight.md` and `components.yaml`. Run
-> `tests/test_phase_0_preflight.py` and show me it fails. Then run `./provision/create-cluster.sh`,
+> `devbox run test-phase 0` and show me it fails. Then run `./provision/create-cluster.sh`,
 > run the test again, and stop.
 
 **Good:** reads first, runs the test against no cluster (skips or fails), runs the script once, and
@@ -28,8 +34,8 @@ reports the three nodes and the registry check.
 ## Phase 1: GitOps and traffic
 
 > Create `platform/` from `solution/platform/` and walk me through the foundation App-of-Apps and
-> its sync waves in a few sentences. Then set the Git source to gitea, bootstrap ArgoCD, build the
-> Backstage image, seed Gitea, and run the phase 1 test. Stop when it passes.
+> its sync waves in a few sentences. Then set the Git source to gitea, bootstrap ArgoCD, run
+> `devbox run build-backstage`, seed Gitea, and run the phase 1 test. Stop when it passes.
 
 **Good:** explains that `platform-foundation` recurses `platform/1-foundation` for
 `*/application.yaml`, and that the Application health check makes each wave wait. Builds the image
@@ -64,7 +70,7 @@ StatefulSet's `envFrom`.
 ## Phase 6: golden path
 
 > Apply `platform/0-bootstrap/self-service-app.yaml`. When the self-service Applications are
-> Healthy, I will scaffold `hello-go` in Backstage. Then follow it: the webhook delivery in Gitea,
+> Healthy, run `devbox run test-phase 6 -k webhook_ready`. Once it passes, I will scaffold `hello-go` in Backstage. Then follow it: the webhook delivery in Gitea,
 > the Sensor, the Workflow, the image in the registry, the tag commit, the Rollout. Run the phase 6
 > test.
 

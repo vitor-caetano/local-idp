@@ -4,7 +4,7 @@ The Backstage chart's default image is a demo with no plugins. The platform runs
 and pushed to the local registry.
 
 ```bash
-PATH="$(brew --prefix node@24)/bin:${PATH}" ./images/backstage/build-and-push.sh
+devbox run build-backstage
 ```
 
 It scaffolds a Backstage app with `@backstage/create-app` into `backstage-app/` (gitignored), adds

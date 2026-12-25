@@ -17,13 +17,20 @@ Scripts that create, bootstrap and destroy the local cluster. Every script sourc
 
 ## Order
 
+Start Rancher Desktop on the host. Run the following from the repository root.
+`devbox run push` calls `./provision/push-to-cluster.sh` for subsequent commits.
+`devbox run build-backstage` calls `./images/backstage/build-and-push.sh`.
+Use `devbox run status` to inspect the platform and `devbox run test-live` after phase 7.
+
 ```bash
-./provision/create-cluster.sh
+devbox run doctor
+devbox run ./provision/create-cluster.sh
+devbox run test-phase 0
 cp -a solution/platform/. platform/          # or let the agent build it
-./provision/set-git-source.sh gitea
-./provision/bootstrap-argocd.sh
-./images/backstage/build-and-push.sh         # before seeding: Backstage is wave 5
-./provision/seed-gitea.sh
+devbox run ./provision/set-git-source.sh gitea
+devbox run ./provision/bootstrap-argocd.sh
+devbox run build-backstage         # before seeding: Backstage is wave 5
+devbox run ./provision/seed-gitea.sh
 ```
 
 ## After a restart
@@ -35,7 +42,7 @@ server timeout. OpenBao also comes back empty, because dev mode keeps it in memo
 ExternalSecret fails and `openbao-config` reads Degraded. Run:
 
 ```bash
-./provision/resume-cluster.sh
+devbox run resume
 ```
 
 ## Cost
