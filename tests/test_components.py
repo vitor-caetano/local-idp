@@ -94,6 +94,13 @@ def test_provisioning_and_build_images_match_inventory():
                       for c in doc["spec"]["template"]["spec"]["containers"]]
             assert images == [image], path
         service = tree / "2-self-service"
+        event_bus = yaml.safe_load((service / "ci-pipeline/manifests/eventbus.yaml").read_text())
+        jetstream_version = event_bus["spec"]["jetstream"]["version"]
+        events = yaml.safe_load((foundation / "argo-events/application.yaml").read_text())
+        jetstream_mappings = events["spec"]["source"]["helm"]["valuesObject"]["configs"]["jetstream"]["versions"]
+        mapping, = [entry for entry in jetstream_mappings if entry["version"] == jetstream_version]
+        assert mapping["natsImage"].startswith(f"nats:{jetstream_version}@sha256:")
+        assert "@sha256:" in mapping["configReloaderImage"]
         workflow = yaml.safe_load((service / "ci-pipeline/manifests/workflowtemplate.yaml").read_text())
         images = [t["container"]["image"] for t in workflow["spec"]["templates"] if "container" in t]
         assert sorted(images) == sorted([pins["golang"]] * 3 + [pins["buildkit"]])

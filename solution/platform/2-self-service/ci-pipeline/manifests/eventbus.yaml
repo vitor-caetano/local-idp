@@ -1,5 +1,5 @@
 # ABOUTME: The event bus the EventSource publishes to and the Sensor reads from. The argo-events chart
-# ABOUTME: installs none, so the pipeline declares its own. JetStream, pinned to a version the controller ships.
+# ABOUTME: installs none, so the pipeline declares its own. JetStream, pinned to the explicit controller mapping.
 apiVersion: argoproj.io/v1alpha1
 kind: EventBus
 metadata:
@@ -7,5 +7,5 @@ metadata:
   namespace: argo-events
 spec:
   jetstream:
-    version: 2.14.4
+    version: 2.14.11
     replicas: 3
