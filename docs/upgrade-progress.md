@@ -215,3 +215,93 @@ correct mapping and the static suite passed. Next commit/publish this correction
 verify the EventBus sidecars and revalidate its delivery path under enforcement.
 The existing cluster remains available; the change is a controller image mapping,
 with no provisioning script or bootstrap ordering changes.
+
+All three JetStream replicas completed their rolling sidecar replacement to
+0.25.0, and the Argo Events Application is Synced and Healthy. The webhook
+readiness test passed. Tempo block-only retrieval of a previous probe also passed.
+Next trigger a service Git commit under Deny to verify event delivery and CI after
+the sidecar change, then rerun final live acceptance on the corrected configuration.
+
+Final review also verified the supported Python 3.15.3 release and matching locked
+PyYAML wheels and Actions Python manifest. Updated the project pin and hosted CI
+pin; the consistency test checks their equality. Devbox doctor, lock check and
+77 offline tests passed with the new interpreter. Retained Perl and host Go due
+Devbox availability; Rancher Desktop's host-managed engine remains unchanged.
+The staged source tree secret scan reported zero findings. All ten bundled Kind
+image archives were scanned in addition to the application and CI images.
+
+## Final acceptance: corrected deployment passed
+
+The new reloader delivery probe triggered ci-go-service-pfj2h from service
+commit a33271659485bd3c8a46e8a3975b56e2d5183e09. CI Succeeded and its tag-bump
+commit 5d88abc98375ad74011fc6ea99b06a90875902f6 reconciled with both replicas ready
+on image a33271659485. The new runtime image scan reported zero high/critical
+findings. Final `doctor`, `status`, `test` and `test-live` passed with Python
+3.15.3 (77 offline and 43 live). All five live exclusions passed during their
+original installation gates. All 30 expected Applications were Synced and
+Healthy, all workloads available and all CRD, route, certificate and secret
+conditions ready. Final resource comparison and security findings are documented.
+Kubeconform verified 362 of 511 rendered resources, with zero invalid or errors
+and 149 missing-schema skips backed by live admission/conditions. Next stage:
+commit final documentation, publish to Gitea, and verify the committed revision
+has reconciled before reporting completion.
+
+The final official upstream advisory review identified additional high-severity
+NATS 2.14.4 advisories patched in 2.14.10. Verified current same-minor 2.14.11 release,
+both architectures, digest and zero high/critical Trivy findings. Changed the explicit
+controller mapping and EventBus pin in both trees; added a consistency assertion.
+Offline 77 passed and chart render verified. Commit f0df928 published via GitOps.
+Next wait for three updated NATS replicas; verify webhook and a fresh CI delivery
+under Deny, then final live acceptance. This runtime configuration correction does
+not alter provisioning or bootstrap ordering.
+
+The foundation root observed f0df928 before the self-service root's next Git poll,
+so the old EventBus version briefly reported Degraded against the new mapping.
+The self-service root then observed 2.14.11 and its StatefulSet started rolling.
+No manual patch or destructive operation was needed. Waiting for all replicas.
+
+All three NATS replicas now run the pinned 2.14.11 image, Ready, and the webhook
+readiness test passed. A fourth service verification commit
+60dc9a08b29b85110a440f2f8d27a86ebfe39f53 triggered workflow ci-go-service-ggx25.
+Next wait for successful CI and exact new canary, then run final status/live gate.
+
+The final security-correction workflow ci-go-service-ggx25 Succeeded. Its registry
+image 60dc9a08b29b has digest
+sha256:3e3eec9493018bc89c45f01d15093fd0e7d6ee02f37d2abfb2bbae23792ecacf,
+and its fresh Trivy scan has zero high/critical records. The GitOps tag bump is
+faaf7e82288e2e7d157ed1fd63f6eb9c4a7c9bf2. Waiting for this exact service revision
+and healthy canary before the final live suite.
+
+The NATS-patched CI canary completed at step 2 with two ready replicas, tag
+60dc9a08b29b and matching Git revision. The final mapped metrics exporter also
+had a newer compatible patch (0.20.3, 22 high findings versus 53 in 0.20.1 and
+no critical findings). Verified its registry digest, architectures and existing
+CLI flag compatibility, rendered the chart, and passed 77 offline tests. Commit
+994227e published the read-only exporter pin. Next wait for all three updated
+exporters, verify their metrics endpoint and conduct the final live suite. CI
+was already verified under the patched NATS server and reloader.
+
+Final metrics exporter replacement completed, with three of three updated and
+ready. Each actual endpoint exposed NATS metrics (131, 139, 132 sample lines).
+All 30 Argo CD Applications reported Synced and Healthy, the service remained
+healthy with two replicas, and KEDA was Ready. The final full live suite is now
+running against the fully corrected configuration. Next gather final snapshot,
+finish Git review, publish the final report commit and verify reconciliation.
+
+## Final checkpoint: acceptance and Git review complete
+
+The final live suite passed 43 tests, with five installation-only deselections.
+All five were passed earlier in their proper phases. Both plane roots were Synced
+at deployment revision 994227e, exact 30 expected Applications Healthy, 35
+Deployments, seven StatefulSets and three DaemonSets available. All three pinned
+JetStream images were Ready in each replica and all four service workflows Succeeded.
+The final live snapshot had 65 pods, 61 Running and four Succeeded, two restarts,
+no waiting containers or OOMKilled conditions. All required CRD, Gateway, route,
+certificate, ExternalSecret, provider and policy conditions were verified.
+The final security report records 63 selected image scans, 1,940 high and 36
+critical package records (278 and 14 distinct IDs), assessed compatibility holds,
+and actual fixes applied through Git. Final Docker resource comparison is recorded.
+All required installation and acceptance gates passed. Documentation and Git
+review are complete, subject only to publishing this documentation checkpoint to
+local Gitea and verifying its revision. The final documentation commit does not
+change the already verified deployment configuration. No external push is required.

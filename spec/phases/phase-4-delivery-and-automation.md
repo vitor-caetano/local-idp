@@ -5,7 +5,8 @@ Rollouts for canaries, KEDA for scaling.
 
 **Outputs:**
 - `argo-workflows` (server auth mode, workflows in `ci` with the `ci-runner` service account)
-- `argo-events` (controller and CRDs only; the EventBus arrives with the golden path)
+- `argo-events` (controller and CRDs only; explicit JetStream 2.14.11 mapping with config reloader
+  0.25.0 and metrics exporter 0.20.3 pinned by digest; the EventBus arrives with the golden path)
 - `argo-rollouts`, `keda`
 - `gitea-config`: the `services` org, the automation token in `argocd`, `ci` and `backstage`, and
   the org webhook pointing at the Argo Events EventSource

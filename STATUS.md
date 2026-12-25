@@ -2,7 +2,23 @@
 
 Where the build stands. Update this file when a phase completes.
 
-## As of 2026-10-14
+## As of 2026-12-25
+
+The dependency upgrade has been installed on a clean Kind cluster. Every phase gate passed,
+48 checks in total. The final `doctor`, `status`, offline and live suites passed. Three nodes
+are Ready, all 30 Applications are Synced and Healthy, and hello-go has two ready replicas.
+The offline suite passed 77 tests and the live suite passed 43 tests. The five installation-only
+live exclusions passed at their original phase gates.
+
+The first service workflow built tag `609af26ee7a9`. After policy enforcement, the second
+workflow built tag `02d2c6876587` and the replica-weighted canary completed. The security review upgraded all three JetStream config reloaders to 0.25.0, NATS to 2.14.11
+and metrics exporters to 0.20.3. The patched delivery path produced image `60dc9a08b29b`
+and a healthy canary under policy enforcement. Three golden-path
+ValidatingPolicies are Deny and four baseline policies are Audit. The previous release records
+below are historical. Current dependency pins, compatibility holds, security findings and
+remaining limitations are in [the dependency upgrade report](docs/dependency-upgrade-report.md).
+
+## As of 2026-10-14 (historical)
 
 **Rebuild complete. Phase 7 done; the platform is complete again,** on a `platform/` regenerated
 from `spec/` (path B) rather than copied from `solution/`. All 30 Applications are Synced and

@@ -39,8 +39,9 @@ cluster creation and verifies the context when the dedicated kubeconfig exists. 
 - `devbox.json` pins the CLI packages. Commit `devbox.lock` with package changes.
 - The init hook installs Kind v0.33.0 from its release into `.devbox/bin` and checks the
   download against the SHA-256 in `scripts/install-kind.sh`. It enables Corepack shims there.
-- Node 24 runs the Backstage build. Corepack selects the Yarn release in the scaffold.
-- uv selects Python from `.python-version` and installs test dependencies from `uv.lock`.
+- Node 24 runs the Backstage build. Devbox resolved 24.22.3 and the image uses 24.24.0.
+  Corepack selects the Yarn 4.13.0 release in the scaffold.
+- uv selects Python 3.15.3 from `.python-version` and installs test dependencies from `uv.lock`.
   Use `devbox run uv run python` when you need the project interpreter.
 - The project kubeconfig is `$HOME/.kube/local-idp`. Cluster commands require `kind-local-idp`.
 
@@ -77,7 +78,9 @@ For recovery, Git pushes and image builds use the scripts listed in `provision/R
 
 ## Disk
 
-About 25 GB free for images, the registry, and the local-path volumes.
+Allow at least 45 GB free for images, registry data, local-path volumes and build cache.
+The upgraded installation measured 11.45 GB in Docker images, 17.44 GB in volumes and
+8.33 GB in build cache. Actual usage varies with cached images and service builds.
 
 ## Ports
 

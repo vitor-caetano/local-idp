@@ -27,6 +27,10 @@ No cloud account, no AI plane, no cost to run.
 `solution/platform/` is the finished build, for comparing against rather than copying blind.
 `AGENTS.md` is the project memory your agent reads.
 
+The dependency set was resolved on 2026-12-25 and rebuilt through phase 7.
+See [the upgrade report](docs/dependency-upgrade-report.md) for the tested versions,
+compatibility decisions, security findings and resource measurements.
+
 ## Local development
 
 Start Rancher Desktop and install Devbox. See [prerequisites](docs/prerequisites.md) for
@@ -46,6 +50,7 @@ Run these commands from the repository root. Each Devbox invocation uses the pro
 
 ```bash
 devbox run ./provision/create-cluster.sh
+devbox run kubectl wait --for=condition=Ready nodes --all --timeout=120s
 devbox run test-phase 0
 cp -a solution/platform/. platform/
 devbox run ./provision/set-git-source.sh gitea
@@ -55,8 +60,12 @@ devbox run ./provision/seed-gitea.sh
 devbox run ./scripts/smoke-test.sh
 ```
 
-Follow [the phase gates](spec/BUILD-SPEC.md). In phase 6 apply the self-service root and run
-`devbox run test-phase 6 -k webhook_ready` before scaffolding `hello-go` in Backstage.
+Follow [the phase gates](spec/BUILD-SPEC.md) in order. Wait for the foundation root to be
+Synced and Healthy before phase 1. The reference tree starts the golden-path policies in Audit.
+In phase 6 apply the self-service root and run `devbox run test-phase 6 -k webhook_ready`
+before scaffolding `hello-go` in Backstage. Commit and push Deny only after phase 6 passes.
+Run the denial demonstration and deploy a new service revision under enforcement before the
+phase 7 gate.
 
 ## Tests
 

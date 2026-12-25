@@ -91,14 +91,15 @@ Backstage only through an ExternalSecret.
 
 ## Policy
 
-Kyverno, every rule scoped to namespaces labelled `local-idp.dev/policy=enforce` (only `apps`). Two
+Kyverno 1.20 CEL ValidatingPolicies, every rule scoped to namespaces labelled `local-idp.dev/policy=enforce` (only `apps`). Two
 sets: the foundation `policy-baseline` (Audit, permanently) and `golden-path-policies` (Audit until
 phase 7, then Deny).
 
 ## Observability
 
 kube-prometheus-stack selecting every ServiceMonitor; Loki (SingleBinary) fed by Alloy; Tempo fed by
-the OpenTelemetry Collector. Grafana has all three as datasources.
+the OpenTelemetry Collector. Tempo 3 runs in monolithic mode on local storage, and the collector
+uses the `otlp_grpc` exporter. Grafana has all three as datasources.
 
 ## The golden path
 

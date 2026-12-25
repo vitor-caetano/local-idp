@@ -68,3 +68,25 @@ Git (CRD conversion `None`, the empty metadata maps on Kyverno's CRDs, the depre
 `validationFailureAction` Kyverno copies onto ClusterPolicies) are cluster-wide ignores in
 `argocd-values.yaml`, each matching only the value the cluster adds. Build rule 9 states it, and
 `tests/test_spelled_out_defaults.py` enforces it on both trees.
+
+## D11, 2026-12-25: Upgrade the platform on the supported Kind release
+
+Keep Kubernetes 1.36.4 because KEDA 2.21 lists Kubernetes 1.34 through 1.36.
+Kind 0.33.0 provides the matching pinned node digest. Upgrade the controllers and charts
+independently, and verify the installed image versions. See the dependency upgrade report.
+
+## D12, 2026-12-25: Move policy definitions to CEL
+
+Kyverno 1.20 no longer supports the old ClusterPolicy execution path. Use
+`policies.kyverno.io/v1` ValidatingPolicy with pod controller autogeneration,
+namespace enrollment, background evaluation and admission checks. Audit stays the
+foundation default. The phase 7 commit changes only the golden-path actions to Deny.
+
+## D13, 2026-12-25: Preserve the local storage model through major upgrades
+
+Tempo 3 uses monolithic local storage. PostgreSQL 19 uses the versioned PGDATA layout
+on its fresh volume, and Gitea 28 uses the verified rootless override on chart 12.7.0.
+The clean rebuild avoids reusing incompatible database files. Backstage 1.58 uses an
+immutable Yarn lock and a multi-stage runtime image. Argo Events uses the explicitly
+mapped JetStream 2.14 minor series. The selected mapping pins NATS 2.14.11 and the
+config reloader 0.25.0 and metrics exporter 0.20.3, addressing high and critical advisory findings in the chart defaults.

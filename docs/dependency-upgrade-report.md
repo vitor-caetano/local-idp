@@ -1,9 +1,22 @@
 # Dependency upgrade report
 
+## Executive summary
+
+The dependency upgrade was executed against the disposable local-idp Kind environment
+on 2026-12-25. All 25 inventory entries were evaluated and 22 upgraded. The clean rebuild
+passed all 48 installation checks; final offline and live acceptance suites passed.
+The final validated environment runs 30 healthy Argo CD Applications and a service
+canary under golden-path Deny policies. The Kubernetes 1.36.4 node image remains pinned
+to the compatible Kind/KEDA combination. Security review identified additional safe
+JetStream patches, applied via Git, and the latest Python test interpreter. Outstanding
+upstream vulnerabilities, image holds, resource comparison and verified results follow.
+
+## Before-and-after dependency matrix
+
 Research date 2026-12-25. Baseline 37f63ee on main. Local Gitea.
-Targets below are candidates pending clean installation. Chart versions are independent
+The selected targets were installed from scratch and verified through phase 7. Chart versions are independent
 of the container versions. Each pair reads application / chart. A dot means no chart.
-The target is the selected upstream candidate unless a hold is specified. The domain
+The target is the selected upstream release unless a hold is specified. The domain
 notes distinguish chart defaults from overrides. Baseline chart revisions matched Argo CD.
 The baseline portal image was 0.1.2. CI images are build inputs, not permanent pods.
 
@@ -14,7 +27,7 @@ The baseline portal image was 0.1.2. CI images are build inputs, not permanent p
 | [Local image registry](https://distribution.github.io/distribution/) | image | registry:3.1.2 / . | registry:3.1.5 / . | Patch upgrade | Medium | Keep port 5001 and the containerd mirror |
 | [Argo CD](https://argo-cd.readthedocs.io) | helm | v3.4.4 / 9.5.22 | v3.6.7 / 10.20.14 | Minor upgrade | Medium | Bootstrap first, verify resource health and read-only portal access |
 | [Gitea](https://gitea.com) | helm | 1.26.1 / 12.6.0 | 28.5.0 / 12.7.0 | Migration required | High | Override chart default 1.27.0 for the LFS fix. Verify SQLite, webhook and SCM API |
-| [Job tools image (kubectl, curl, jq)](https://github.com/alpine-docker/k8s) | image | alpine/k8s:1.36.4 / . | alpine/k8s:1.36.8 / . | Held back for compatibility | Medium | Match server minor for seed and token Jobs. 1.37.4 is newer |
+| [Job tools image (kubectl, curl, jq)](https://github.com/alpine-docker/k8s) | image | alpine/k8s:1.36.4 / . | alpine/k8s:1.36.8 / . | Held back for compatibility | Medium | Match server minor for seed and token Jobs. 1.38.0 is newer |
 | [cert-manager](https://cert-manager.io) | helm | v1.20.2 / v1.20.2 | v1.22.0 / v1.22.0 | Minor upgrade | Medium | Reissue local CA and Gateway certificate |
 | [Envoy Gateway](https://gateway.envoyproxy.io) | helm-oci | v1.9.2 / 1.9.2 | v1.10.1 / 1.10.1 | Minor upgrade | Medium | Use bundled Gateway API CRDs and retain NodePort listeners |
 | [OpenBao](https://openbao.org) | helm | v2.5.5 / 0.28.4 | v2.7.4 / 0.30.9 | Minor upgrade | Medium | Dev storage needs reseeding before External Secrets |
@@ -26,7 +39,7 @@ The baseline portal image was 0.1.2. CI images are build inputs, not permanent p
 | [Tempo](https://grafana.com/oss/tempo/) | helm | 2.9.0 / 1.25.0 | 3.1.2 / 3.2.2 | Migration required | High | Use monolithic mode. Check flushed traces |
 | [OTel Collector](https://opentelemetry.io/docs/collector/) | helm | 0.153.0 / 0.158.2 | 0.167.0 / 0.185.0 | Minor upgrade | Medium | Use otlp_grpc exporter to Tempo |
 | [Argo Workflows](https://argoproj.github.io/workflows/) | helm | v4.0.6 / 1.0.16 | v4.1.8 / 2.0.23 | Minor upgrade | Medium | Keep CI namespace scope and server auth |
-| [Argo Events](https://argoproj.github.io/events/) | helm | v1.9.10 / 2.4.22 | v1.9.14 / 2.5.1 | Patch upgrade | Medium | Use mapped JetStream 2.14.4 |
+| [Argo Events](https://argoproj.github.io/events/) | helm | v1.9.10 / 2.4.22 | v1.9.14 / 2.5.1 | Patch upgrade | Medium | Use patched JetStream 2.14.11 and the verified reloader override |
 | [Argo Rollouts](https://argoproj.github.io/rollouts/) | helm | v1.9.0 / 2.41.0 | v1.11.0 / 2.44.2 | Minor upgrade | Medium | Verify weighted replica canaries |
 | [KEDA](https://keda.sh) | helm | 2.20.1 / 2.20.1 | 2.21.2 / 2.21.2 | Minor upgrade | Medium | Verify Prometheus scaler and Kubernetes 1.36 |
 | [Backstage](https://backstage.io) | helm | 1.51.2 / 2.8.2 | 1.58.0 / 2.13.0 | Migration required | High | Local 0.1.2 to 0.2.0. Rebuild plugins and lock Yarn dependencies |
@@ -52,7 +65,7 @@ uv 0.12.17 to 0.13.13, Git 2.55.0 to 2.56.1, curl 8.22.0 to 8.23.0,
 Node 24.20.0 to 24.22.3 and bundled Corepack 0.35.0 to 0.36.0.
 Node 24.24.0 failed package resolution. Keep Corepack for Yarn.
 Go 1.27.5 is available in CI but absent from the Devbox search results.
-Keep kubectl 1.36.3 on server minor, Perl 5.42.3 and Python 3.12.16.
+Keep kubectl 1.36.3 on the server minor and Perl 5.42.3 on the newest available Devbox line. The initial Python 3.12.16 pin was advanced to 3.15.3 during final review.
 uv upgraded pytest 9.1.1 to 9.2.0 and PyYAML 6.0.3 to 6.0.5.
 Actions [checkout](https://github.com/actions/checkout/releases) v4 to v7.0.1,
 [setup-python](https://github.com/actions/setup-python/releases) and
@@ -81,7 +94,7 @@ The [community charts](https://grafana-community.github.io/helm-charts/index.yam
 
 [Argo charts](https://argoproj.github.io/argo-helm/index.yaml) use a bundled full CRD installer for Workflows chart 2. We keep minified CRDs, ci-runner in ci and server authentication. Events 2.5.1 offers the explicit JetStream 2.14.4 mapping, replacing 2.10.10. [NATS v2.15.4](https://github.com/nats-io/nats-server/releases/tag/v2.15.4) is newer but lacks an explicit controller mapping. Rollouts keeps the replica-weighted canary. [KEDA](https://kedacore.github.io/charts/index.yaml) retains the Prometheus scaler.
 
-GitHub repository advisories reviewed include [Workflows event broadcaster exhaustion](https://github.com/argoproj/argo-workflows/security/advisories/GHSA-4xv9-fx75-9f9h) fixed in 4.1.8, [KEDA privilege escalation](https://github.com/kedacore/keda/security/advisories/GHSA-637c-6jxx-4rwm) fixed in 2.21.0, [collector Jaeger UDP crash](https://github.com/open-telemetry/opentelemetry-collector-contrib/security/advisories/GHSA-jvhw-69x8-wj4r) fixed in 0.167.0 and [BuildKit path escape](https://github.com/moby/buildkit/security/advisories/GHSA-vwjg-v86h-w7hx) fixed in 0.35.2. The [2023 Grafana GeoMap advisory](https://github.com/grafana/grafana/security/advisories/GHSA-8xmm-x63g-f6xv) lists no patched version. Applicability to 13.4.1 remains unconfirmed. Keep editor rights restricted to trusted users. Advisory review does not replace a full image scan.
+GitHub repository advisories reviewed include [Workflows event broadcaster exhaustion](https://github.com/argoproj/argo-workflows/security/advisories/GHSA-4xv9-fx75-9f9h) fixed in 4.1.8, [KEDA privilege escalation](https://github.com/kedacore/keda/security/advisories/GHSA-637c-6jxx-4rwm) fixed in 2.21.0, [collector Jaeger UDP crash](https://github.com/open-telemetry/opentelemetry-collector-contrib/security/advisories/GHSA-jvhw-69x8-wj4r) fixed in 0.167.0 and [BuildKit path escape](https://github.com/moby/buildkit/security/advisories/GHSA-vwjg-v86h-w7hx) fixed in 0.35.2. The [2023 Grafana ResourcePicker advisory](https://github.com/grafana/grafana/security/advisories/GHSA-8xmm-x63g-f6xv) lists no patched version. Applicability to 13.4.1 remains unconfirmed. Keep editor rights restricted to trusted users. Advisory review does not replace a full image scan.
 
 Docker Buildx verified linux/arm64 and linux/amd64 entries for the following image indexes, including the chart test image and controller-selected dependencies.
 
@@ -166,7 +179,7 @@ and [websocket-driver](https://github.com/advisories/GHSA-v36f-rjg3-3v46).
 Three high findings remain. domutils 2.8.0 has
 [selector](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and
 [feed](https://github.com/advisories/GHSA-67qx-9g9r-35qr) CPU or memory risks through
-css-select 4.3.0. The first published unaffected 4.x release is 4.1.0. React Router 6.30.6 has a
+css-select 4.3.0. The first published unaffected domutils 4.x release is 4.1.0. React Router 6.30.6 has a
 [path matching DoS](https://github.com/advisories/GHSA-x8j4-g9rr-8j87), fixed in 7.18.3.
 Both fixes require incompatible major ranges in scaffold dependencies. Limit access to
 trusted local users and trusted documents. Recheck when the parent packages support them.
@@ -224,3 +237,426 @@ findings in this runtime scan. The separate Yarn audit findings above remain ope
 Kubeconform checked 231 resources across ten files, with 159 valid, zero invalid,
 zero errors and 72 skipped for missing schemas. Live CRD admission remains to be
 verified during installation.
+
+## Installation and final acceptance evidence
+
+25 inventory entries were evaluated. 22 changed their application or chart version,
+two were current (Kind and the scaffolder API), and one retained its original node
+image for compatibility. The upgraded job-tools image also stays below the newest
+minor to match the Kubernetes server. The two compatibility holds therefore overlap
+with the upgrade count by one. The matrix above records every component's versions.
+Additional independently versioned dependencies, including CLIs, plugins, controllers,
+chart subcomponents and CI inputs, are covered in the domain sections.
+
+Local Gitea was used for the clean installation. The old repository mirrors were
+verified with git fsck and compared to the live refs before destruction. Only the three
+Kind nodes, their project volumes and local registry were removed. The new cluster
+uses the pinned Kind node and registry 3.1.5 digest. The full installation procedure
+in [provision/README.md](../provision/README.md) reproduces these steps. Initial worker
+readiness, secret initialization, and the initial service image placeholder caused
+transient failures which cleared without bypassing a gate or changing admission controls.
+
+| Phase | Tests passed | Evidence |
+|---|---:|---|
+| 0 | 5 | Bare Kind, correct Kubernetes minor, host push, node pull, pod registry reachability |
+| 1 | 6 | Argo CD, Gateway, local CA, NodePorts, redirect |
+| 2 | 6 | OpenBao, ESO targets, Audit admission and report |
+| 3 | 5 | Prometheus, Grafana, Loki logs, OTLP trace |
+| 4 | 5 | Delivery controllers, hello Workflow, CRDs and webhook |
+| 5 | 6 | PostgreSQL, Backstage catalog, TLS UI and Argo CD authentication |
+| 6 | 10 | Webhook readiness, scaffolder task, CI tag, service canary and metrics |
+| 7 | 5 | Scoped Deny, baseline Audit, healthy service under enforcement |
+
+The final `doctor` and `status` passed. The cluster-free suite passed 77 tests;
+48 live-only tests were skipped as designed. `test-live` passed 43 tests, with
+five installation-only deselections: bare cluster and registry write from phase 0,
+Audit actions and admission report from phase 2, and the CI workflow completion
+from phase 6 (CI workflows are transient). All five passed at their own gates.
+No applicable test remained skipped. Final phase gates and commands are recorded
+in [upgrade-progress.md](upgrade-progress.md).
+
+The live snapshot at final acceptance had 30 of 30 Synced and Healthy Applications;
+three nodes were Ready, 62 pods Running and four Succeeded. All Deployments,
+StatefulSets and DaemonSets had their required replicas available. No containers
+were waiting and no pods were Pending or Failed. All 110 CRDs were Established.
+All seven HTTPRoutes reported Accepted and ResolvedRefs; the Gateway reported
+Programmed. Root and wildcard certificates were Ready, expiring 2036-12-22 and
+2027-03-25 respectively. The two ExternalSecrets reported SecretSynced and Ready.
+All 16 chart Application revisions matched components.yaml and the bootstrap Helm
+release was argo-cd-10.20.14 (v3.6.7). Running image IDs matched the verified upstream
+indexes for the selected versions. The digest-pinned Gitea image reported 28.5.0
+through its API; Backstage reported 1.58.0 from backstage.json on image 0.2.0 and
+PostgreSQL reported 19.0 from the running binary. The registry endpoint responded
+and hello-go answered over TLS. Prometheus reported 22 of 22 active targets up.
+
+Backstage Scaffolder task ba117da1-41ea-494e-82ed-4370cf53bb13 registered hello-go.
+CI workflow ci-go-service-nrkr5 built 609af26ee7a9. Its tag-bump commit was
+502caa9a03a99eff5347f4249c51addc554203ae. The Phase 7 service commit
+02d2c687658718032bc811df6d96fe664f61cde5 triggered ci-go-service-fsv5b under Deny.
+That workflow Succeeded, published 02d2c6876587, and committed the resulting tag
+at 0439a1d36f51a33b53bb6ffbfaa1b0dfaf396dfa. The observed canary paused at step 1,
+then completed step 2 with both replicas Ready. KEDA reported Ready, no fallback,
+and minimum two replicas. Its inactive trigger is expected at idle service load.
+
+### Seven manifest defect classes
+
+1. The platform tree has no unresolved placeholders; intentional reference placeholders remain.
+2. Offline security-context tests passed. Backstage, PostgreSQL, Gitea and OpenBao ran as UIDs
+   1000, 999, 1000 and 100. The service pod runs as 65532. No container config errors occurred.
+3. Static registry/repository checks passed; image pulls and both CI pushes completed.
+4. The running Backstage user can traverse /app, read the backend package and serve its API.
+5. The Gitea automation token copies match in argocd, ci and backstage. The PostgreSQL Secret
+   and both workload password values match and a TCP password-authenticated SQL query succeeded.
+   No credential values were written into the evidence. The provider and ExternalSecrets are Ready.
+6. The custom health check contract and live CRD/condition checks passed, including CEL policy
+   readiness and child Applications.
+7. Seven live HTTPRoutes were Accepted and ResolvedRefs, the Gateway is Programmed, and each
+   host passed TLS route checks. The correct NodePorts were verified in phase 1.
+
+Backstage's Kubernetes service account lists pods and cannot create pods or read Secrets.
+The CI sensor can create Workflows in ci and cannot create them in default. The portal's
+Argo CD token authenticates as its restricted account. Golden-path admission denies the
+external latest image, absent labels, probes and resource limits only in the enrolled namespace.
+
+## Resource consumption comparison
+
+The baseline and final snapshots were taken on the same 6 CPU, 15.6 GiB VM. Docker CPU
+and memory are point-in-time samples. Docker disk figures include cached host images and
+build cache; they do not attribute every byte to the platform. The final sample was captured
+before additional security analysis image pulls.
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Four container CPU | 50.3% | 53.63% | +3.33 percentage points |
+| Four container memory | 9.42 GiB | 9.20 GiB | -0.22 GiB |
+| Docker images | 8.394 GB | 11.45 GB | +3.06 GB |
+| Docker volumes | 18.75 GB | 17.44 GB | -1.31 GB |
+| Build cache | 6.295 GB | 8.327 GB | +2.03 GB |
+| Pods | 66 | 66 | 0 |
+| Container restarts | 2 | 2 | 0 |
+| Scheduling warning records | 0 at baseline snapshot | 5 historical startup records | Resolved |
+| OOMKilled events | 0 observed | 0 observed | 0 |
+
+Final Prometheus metrics measured 0.232 CPU cores across named containers over five minutes
+and 7.17 GiB container working-set memory. Comparable baseline Prometheus metrics were not
+retained. The final cluster had no failed scheduling conditions or unresolved critical events.
+The warning history contains expected policy violations and resolved startup and placeholder
+image errors; it contains no current failed workloads. No metrics-server was installed.
+
+Initial startup elapsed time was not measured in the old deployment. From the new cluster's
+first node creation (10:26:55 UTC) to the initial phase 7 healthy canary (10:53:08 UTC) was
+26 minutes 13 seconds, including the interval between execution stages. The foundation root
+started at 10:35:04 UTC and converged at 10:41:09 UTC, about 6 minutes. A like-for-like startup
+comparison is unavailable. The VM resource floor remains 14 GiB and six CPUs; the recommended
+16 GB and six CPUs remains sufficient. The larger image and build-cache footprint motivates
+an updated disk recommendation of 45 GB free.
+
+The final Tempo check also searched for the earlier phase 3 probe, found two traces and
+retrieved trace be26f6b7d310cb1ef485a74e4a9925d9 via a blocks-only query. This verifies
+flushed block retrieval as well as the immediate OTLP ingestion test.
+[Tempo query API](https://grafana.com/docs/tempo/latest/api_docs/).
+
+## Expanded security review
+
+Trivy 0.77.0 scanned the exact selected upstream image indexes and CI inputs, the
+previously built Backstage runtime, the local service image, and the ten bundled Kind
+system images exported from the node's content store. The retained scan database was
+used on 2026-12-25. Five initial scans encountered a shared cache lock; each passed
+when retried sequentially. The [security findings CSV](dependency-security-findings.csv)
+contains the image, target binary or OS, advisory, package version, reported fix and source
+URL for every high and critical record. It includes evaluated alternatives separately.
+The selected set of 63 image scans yielded 1,940 high and 36 critical records (278 and
+14 distinct advisory IDs respectively). Records repeat across packages and images.
+The local hello-go runtime image had no high or critical results. The runtime Backstage
+scan found 52 high Debian findings without reported fixes and no critical findings. Its
+Yarn production audit separately found the three compatibility-held high advisories
+listed above. Scanner results identify affected package versions and do not establish
+runtime reachability or exploitability by themselves.
+
+### Critical findings and compatibility decisions
+
+| Affected area | Critical advisories | Decision and mitigation |
+|---|---|---|
+| Kind node, Kubernetes 1.36.4, CoreDNS 1.14.2 and etcd 3.6.8 | CVE-2026-37236, CVE-2026-33186; Kind OS CVE-2026-111497, CVE-2026-13221, CVE-2026-42496, CVE-2026-8376 | Package fixes are listed in the CSV (grpc-gateway v2.29.0 and gRPC 1.79.3 among them). Retain the published digest until a compatible Kind node release incorporates fixes. Kubernetes 1.37 exceeds the validated KEDA matrix. Keep the API local, node containers private and access restricted to trusted developers. |
+| Kindnetd bundled image | CVE-2026-31789, CVE-2025-68121 | The OpenSSL advisory concerns a 32-bit certificate handling path; the Go TLS finding requires patched Go builds. Both package fixes are listed. Keep Kind bundled networking and upgrade with the supported Kind node image. |
+| Argo CD, Events, Rollouts and Workflows binaries | CVE-2026-37236 | Affected grpc-gateway v1.16.0 has no published fix in that major line. The supported current controller images already contain the other upstream advisory fixes documented above. Restrict the local UIs and CI to trusted users, preserve RBAC, and avoid adding method-only proxy authorization rules. Runtime reachability of each vulnerable library call is unverified. |
+| PostgreSQL 19.0 | CVE-2026-6653 (libxml2), CVE-2025-68121 (gosu Go TLS) | The official 19.0 Debian image is the current pinned digest. The scanner reports no fixed libxml2 package. gosu is a startup helper and the pod runs as numeric UID 999. Alternative 19.0-bookworm had four critical findings; 19.0-alpine had one, the same gosu finding. Alpine changes the OS, libc and database image user while leaving that finding. Keep the validated versioned PostgreSQL volume and ClusterIP access restricted to trusted local workloads; avoid untrusted XML input. |
+| Go builder 1.27.5 | CVE-2026-143060, CVE-2026-146371, CVE-2026-157425, CVE-2026-157469, CVE-2026-60002 | Findings involve Debian kernel development headers and OpenSSH client. No fixes reported for these packages. The runtime is scratch; the builder is an ephemeral CI input. Keep CI restricted to trusted repos and inputs. |
+
+The official [grpc-gateway advisory](https://github.com/advisories/GHSA-6gx8-r37x-4vw8)
+describes HTTP method override bypass of upstream method-based authorization. It is fixed
+in the v2 line at 2.29.0; the legacy v1 line remains affected. The Kind release notes
+list the pinned node images, and the [KEDA compatibility matrix](https://keda.sh/docs/2.21/operate/cluster/)
+sets the supported Kubernetes line. [Kind 0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0).
+For high findings, the CSV distinguishes package fixes from those without a published fix.
+A package fix is not necessarily available in a newer compatible upstream container.
+Use vendor-rebuilt images and compatible controller releases when published. Do not patch
+running containers or replace bundled system images independently of Kind's supported release.
+
+The final acceptance scan identified three critical records in the chart-mapped NATS
+config reloader 0.23.0. Registry metadata confirmed 0.25.0 as the newer stable image,
+with linux/arm64 and linux/amd64, index digest
+`sha256:24bacde6b844f8875f93424ed153d33b3d9e9367fcccc14b683eb71fab3a4d8c`.
+Its scan found zero critical and 21 high records, compared with three critical and 58
+high in 0.23.0. Its isolated CLI accepted the same `-pid` and `-config` options.
+The GitOps chart values explicitly map the installed JetStream 2.14.4 to 0.25.0.
+[Registry metadata](https://hub.docker.com/v2/repositories/natsio/nats-server-config-reloader/tags/0.25.0).
+
+### Host toolchain and remaining holds
+
+Final review resolved Python 3.15.3 (released 2026-12-08) and verified that the
+existing PyYAML 6.0.5 lock already includes cp315 arm64 macOS and amd64 Linux
+wheels. The official GitHub Actions Python manifest lists stable 3.15.3 for Linux
+arm64 and amd64. The project pin and setup-python workflow now match. `uv lock --check`
+passed and Devbox doctor and the full offline suite passed using Python 3.15.3.
+[Python release](https://www.python.org/downloads/release/python-3153/),
+[CI Python versions](https://github.com/actions/python-versions/blob/main/versions-manifest.json).
+
+Devbox itself is 0.23.2, the latest upstream release verified on the research date.
+Rancher Desktop is 1.25.0, its latest upstream release; the host Docker client is
+29.9.3-rd and engine 29.9.2. Moby publishes 29.10.2 but the engine is managed by
+Rancher Desktop. Keep the host installation as provided and validate the project
+on its supported engine. No host-wide tool upgrade or factory reset was needed.
+[Devbox release](https://github.com/jetify-com/devbox/releases/tag/0.23.2),
+[Rancher Desktop release](https://github.com/rancher-sandbox/rancher-desktop/releases/tag/v1.25.0),
+[Moby release](https://github.com/moby/moby/releases/tag/docker-v29.10.2).
+
+Perl 5.44.0 is the latest stable release but `devbox search perl@5.44.0` returned
+no result; 5.42.3 is its current resolved Apple Silicon package. Go 1.27.5 is used
+in CI; Devbox search for that exact host version also returned no result and the
+host stays on 1.27.4. The highest kubectl search results were 1.37.4, outside the
+chosen server minor; the latest available 1.36 Devbox pin is 1.36.3. Registry,
+Backstage runtime and the golden-path Go builders all used the selected native
+architecture. The bundled Kubernetes node, CNI and storage helpers remain tied to
+the published Kind node digest. [Perl releases](https://www.cpan.org/src/README.html).
+
+## Reloader-corrected deployment
+
+GitOps commit 9979a55 installed the reloader 0.25.0 on all three JetStream pods.
+Their image IDs matched the verified digest and all three StatefulSet replicas
+became Ready. The webhook listener and Sensor readiness gate passed. A new Git
+verification commit a33271659485bd3c8a46e8a3975b56e2d5183e09 triggered
+ci-go-service-pfj2h, which Succeeded. Its tag-bump commit was
+5d88abc98375ad74011fc6ea99b06a90875902f6. The canary entered its timed pause and
+completed healthy with two ready replicas on tag a33271659485. Both service image
+IDs matched registry digest
+`sha256:1bd0c195300ad2b97f20d313831478cf76fb334d869a71870f5a0bffd55b91fb`.
+The final image Trivy scan reported zero high or critical findings. The golden-path
+Deny policies remained active throughout the new deployment.
+
+The final mandatory live suite passed again using Python 3.15.3: 43 passed, five
+installation-specific deselections. Doctor and the offline suite also passed with
+that interpreter (77 passes, 48 expected live-only skips). The actual live Application
+name set exactly matched the 30 expected names from the platform roots and service.
+35 Deployments, seven StatefulSets and three DaemonSets were available. All 110 CRDs,
+two certificates, two ExternalSecrets, the ClusterSecretStore and the Gateway were
+ready, and all seven routes were accepted and resolved. Final post-correction snapshot:
+66 pods, 61 Running and five Succeeded, zero waiting containers, two restarts and no
+observed OOMKilled conditions. The service was Healthy with two replicas, KEDA Ready.
+
+The post-correction Docker snapshot was 42.96% CPU and 9.32 GiB memory for the four
+project containers. Compared with the original baseline, CPU decreased 7.34 percentage
+points and memory decreased 0.10 GiB. Docker images were 11.45 GB, volumes 17.49 GB,
+and build cache 8.327 GB. These measurements confirm the same VM sizing remains adequate.
+The system and service images scanned for further analysis remain in normal project cache;
+no host-wide cleanup was performed.
+
+Helm rendered all 17 selected charts for Kubernetes 1.36.4. Kubeconform checked 511
+rendered resources in 17 files: 362 valid, zero invalid, zero errors and 149 skipped for
+missing external schemas. The live API admitted the installed CRDs and resources, and
+phase gates verified conditions and behavior. The schema skips were documented with the
+live results rather than treating them as schema passes. The new mapping renders with the
+exact pinned sidecar and does not change provisioning or bootstrap order. Reconciliation
+and end-to-end CI after the correction verify the changed runtime configuration without
+another destructive rebuild.
+
+## Consistency and final Git review
+
+The component validator found all 25 entries pinned. The generated version table matched
+components.yaml; uv lock check passed and the immutable Yarn lock matched the built scaffold.
+The Devbox package lock, chart targets, reference tree parity including source substitutions
+and final policy actions, provision and builder pins, health checks, YAML and shell contracts
+are asserted in the 77-test cluster-free suite. The Python toolchain test now also verifies
+the workflow and project Python versions agree. Manifest migrations remove ClusterPolicy
+and its deprecated failure action; `policies.kyverno.io/v1` policies and controller readiness
+are tested. Kustomize's v1beta1 configuration identifier and Backstage's v1beta3 template
+identifier are tool-specific formats, not removed served Kubernetes APIs.
+
+Source and lockfile review found no temporary debug configuration, unrelated user changes,
+or real credentials. Trivy secret scan of the staged Git archive reported zero findings.
+The local Gitea/OpenBao/Grafana development credentials remain the documented disposable
+credentials. The clean rebuild and subsequent reconciliation changes were committed locally.
+No external GitHub repository was pushed and no external PR was created. Hosted GitHub
+Actions execution remains unverified; the workflow's pins and matching offline checks ran
+locally. The original specification is retained as part of this execution's record.
+
+The following limitations remain documented: upstream package advisories and compatible
+image release holds above; no baseline startup duration or Prometheus resource snapshot;
+no direct GitHub Git source deployment during this local Gitea execution; no cloud or
+AI layer; ephemeral OpenBao and Tempo data. These limitations do not represent failed
+installation or live gates. Recovery, rollback and disk sizing guidance is in
+[provision/README.md](../provision/README.md) and [prerequisites.md](prerequisites.md).
+
+### Commits and file inventory
+
+The upgrade began at 37f63ee. The implementation and installation checkpoints are:
+
+- `bd88c4b` Record pre-upgrade cluster and test baseline
+- `70b232c` Refresh the Devbox and Python locks, Actions and registry probes
+- `3fe7441` Build Backstage 1.58 from an immutable Yarn lock and update Postgres and service builders
+- `26951f5` Refresh telemetry and delivery charts and migrate Tempo and JetStream
+- `8dd4a20` Upgrade GitOps and governance controllers and complete offline preflight
+- `a9fdca7` Record clean rebuild and passing phase 0 gate
+- `647532f` Record passing phase 1 gate
+- `16a69ea` Record passing phase 2 gate
+- `80babeb` Record passing phase 3 gate
+- `c18f7f8` Record passing phase 4 gate
+- `b2209ab` Record passing phase 5 gate
+- `883ad1e` Record passing phase 6 golden-path gate
+- `8289286` Enforce golden-path validating policies after successful CI gate
+- `7652db7` Record passing phase 7 and enforced canary checkpoint
+- `9979a55` Pin patched JetStream config reloader
+- `e47b306` Upgrade and align Python toolchain pins to 3.15.3
+- `f0df928` Upgrade JetStream to patched NATS 2.14.11
+- `994227e` Patch JetStream metrics exporter to 0.20.3
+
+The final documentation and verification checkpoint is committed separately. The complete
+file inventory is reproducible using `git diff --name-only 37f63ee..HEAD`. It includes the
+component inventory, version and package locks, CI workflow, Devbox and Python pins,
+Backstage Dockerfile and immutable build script, mirrored foundation and self-service
+manifests, provisioning and denial scripts, tests, phase specifications, and updated project
+documentation. The security CSV captures the individual high/critical package records.
+
+### Acceptance checklist
+
+| Criterion | Evidence |
+|---|---|
+| All component and additional dependencies evaluated | 25-row matrix, tool and image sections; compatibility holds and security CSV |
+| Safe compatible upgrades implemented, deferred versions explained | Verified release/download evidence, rendered chart targets, reloader fix, Python final upgrade and compatibility notes |
+| Synchronized dependency inventories and locks | Component validator, version generator check, uv lock check, immutable Yarn install, Devbox lock and tree contract tests |
+| Clean rebuild and reproducible installation | Project scripts, fresh Kind and registry, preserved source mirrors, phase gates, final correction rendered and reconciled |
+| All applicable phase, offline and live tests pass | 48 installation checks, 77 offline and 43 final live checks; five expected live exclusions exercised at installation |
+| Expected Argo CD Applications Synced and Healthy | Exact expected set of 30, all verified from final live snapshot |
+| Newly scaffolded service and CI deploy | Backstage task and first workflow, registry tag, TLS and Prometheus checks |
+| Deployment under enforcement | Two subsequent successful CI workflows and healthy canaries while Deny active |
+| Documentation reflects implementation | README, status, architecture, decisions, prerequisites, provision guide, components, specs and this report |
+| Project changes committed and source reviewed | Local commits, final secret scan and version/tree checks; no external push |
+| No unresolved upgrade regression | Healthy final workloads, route, secret, CRD and policy conditions, no waiting containers, passing integration tests |
+
+### Additional official advisory review
+
+The final review reused the retained official advisories for Argo CD, Gitea,
+cert-manager, Envoy Gateway, OpenBao, ESO and Kyverno. It also checked repository
+advisory metadata for Distribution, Prometheus Operator, Prometheus, Grafana,
+Loki, Alloy, Tempo, both OpenTelemetry repositories, Argo Workflows, Events,
+Rollouts, KEDA, Backstage, BuildKit, Go, NATS, PostgreSQL, pytest, PyYAML, uv and
+the three upgraded GitHub Actions on 2026-12-25. PostgreSQL's own security page
+identifies minor releases as the security update path; the selected 19.0 is the
+current major's release. [PostgreSQL security](https://www.postgresql.org/support/security/).
+Absence of repository advisories alone is not proof of safety, which is why the
+container and application scans were collected.
+
+Additional examples of fixed upstream advisories include Distribution's forwarded
+header denial of service (3.1.5), Argo Events privileged EventSource/Sensor access
+(fixed in 1.9.6), KEDA file-read and credential issues (2.21.2), and uv's root
+certificate removal (0.13.4). Backstage's locked integration 2.4.0, backend-defaults
+0.20.0, scaffolder 4.3.2 and catalog 4.1.0 exceed the published affected ranges in its
+recent repository advisories. The Tempo distributed memcached advisory concerns an
+unused component and old Alpine package. The old Grafana ResourcePicker XSS
+advisory does not identify a fixed release; keep trusted editor access only.
+[Distribution advisory](https://github.com/advisories/GHSA-xg3h-gv6q-4qgx),
+[Argo Events advisory](https://github.com/advisories/GHSA-hmp7-x699-cvhq),
+[KEDA advisory](https://github.com/advisories/GHSA-g2j2-cwr8-7p65),
+[uv advisory](https://github.com/advisories/GHSA-hq85-5cpj-mr62),
+[Backstage advisory catalog](https://github.com/backstage/backstage/security/advisories).
+
+NATS 2.14.4, initially selected from the controller chart's explicit mapping,
+was affected by current high-severity leafnode, authorization and route advisories.
+The fixes landed in the 2.14 patch series, notably 2.14.10. The newest stable same-minor
+release on the execution date is 2.14.11; the official release notes include JetStream
+and reload fixes. The verified image digest is
+`sha256:58d48332a141c3659b2fae4aa1497ef6723cd7f106c6fe66635e9f79f142d85d`,
+with linux/amd64 and linux/arm64 registry entries. The scan of 2.14.11 reported zero
+high or critical findings versus 18 highs in 2.14.4. The controller's explicit mapping
+and the EventBus version now agree on 2.14.11, and the dependency consistency assertion
+checks the two. NATS 2.15.4 remains the newest upstream minor; it is outside the selected
+chart-mapped minor line and has no upstream controller mapping in this chart release.
+[NATS 2.14.11 release](https://github.com/nats-io/nats-server/releases/tag/v2.14.11),
+[NATS security advisories](https://github.com/nats-io/nats-server/security/advisories),
+[registry tag](https://hub.docker.com/v2/repositories/library/nats/tags/2.14.11).
+
+The latest stable metrics exporter patch is 0.20.3, with digest
+`sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255`
+and verified linux/amd64 and linux/arm64 images. The release contains dependency
+updates and the scan reports 22 high and zero critical entries, down from 53 high
+entries in the mapped 0.20.1 build. Its isolated CLI supports every flag used by
+the EventBus (`connz`, `routez`, `subz`, `varz`, `prefix`, `use_internal_server_id`
+and `jsz`). Pin the exact digest in the selected controller mapping.
+[Exporter release](https://github.com/nats-io/prometheus-nats-exporter/releases/tag/v0.20.3),
+[registry tag](https://hub.docker.com/v2/repositories/natsio/prometheus-nats-exporter/tags/0.20.3).
+
+## Final NATS security correction and service evidence
+
+Commit f0df928 changed the selected NATS version to 2.14.11 and kept JetStream
+replicas and configuration unchanged. The foundation root observed the mapping
+before the self-service root's Git poll, briefly degrading the old-version
+EventBus. Both roots reconciled automatically and all three NATS StatefulSet
+replicas completed on the verified digest. The webhook readiness test passed.
+Service verification commit 60dc9a08b29b85110a440f2f8d27a86ebfe39f53 triggered
+ci-go-service-ggx25, which Succeeded. CI published tag 60dc9a08b29b and tag-bump
+commit faaf7e82288e2e7d157ed1fd63f6eb9c4a7c9bf2. Argo CD observed the exact commit,
+the canary entered step 1 and completed step 2 with two ready replicas. The
+registry digest is
+`sha256:3e3eec9493018bc89c45f01d15093fd0e7d6ee02f37d2abfb2bbae23792ecacf`.
+The final service scan found zero high or critical records. The zero-critical
+NATS configuration reloader stayed at 0.25.0.
+
+Commit 994227e then upgraded the read-only NATS metrics exporter to 0.20.3. All
+three updated sidecars reached Ready. Queries of their actual `/metrics` endpoints
+returned 131, 139 and 132 NATS sample lines respectively. No further service source
+change was needed because the CI delivery path passed under the final NATS server
+and reloader, and the exporter was validated independently. The final mapping's
+Helm render and Kubeconform check passed (six valid, zero invalid or errors, three
+missing-schema resources). The component contract asserts the EventBus version
+matches the explicit controller image mapping and all three relevant image references
+carry the digest pins. The corrected installation retains the same cluster setup,
+Gateways, namespaces, secret management, RBAC and admission enforcement.
+
+The final full acceptance suite after the exporter replacement passed 43 live
+checks with the same five installation-only exclusions. The 77 offline tests,
+Python 3.15.3 doctor, generated version and dependency lock checks had passed on
+this configuration. Both plane roots were Synced at deployment commit
+994227eac19eab126675cff4c5ea8ac3f7871ebf. The exact expected set of 30 Applications
+was Synced and Healthy. All 35 Deployments, seven StatefulSets and three DaemonSets
+were available, and each of the three JetStream pods had the exact pinned NATS,
+reloader and exporter digests Ready. The final scope was 110 Established CRDs,
+seven accepted and resolved HTTPRoutes, two Ready certificates, two Ready
+ExternalSecrets, one Ready ClusterSecretStore and a Programmed Gateway. All three
+Deny and four Audit policies were Ready. All four service CI workflows Succeeded.
+
+Final resource snapshot after all corrections and probes:
+
+| Metric | Original baseline | Final | Difference |
+|---|---:|---:|---:|
+| Docker CPU | 50.3% | 40.20% | -10.10 percentage points |
+| Docker memory | 9.42 GiB | 10.42 GiB | +1.00 GiB |
+| Docker images | 8.394 GB | 11.47 GB | +3.08 GB |
+| Docker volumes | 18.75 GB | 18.74 GB | -0.01 GB |
+| Docker build cache | 6.295 GB | 8.327 GB | +2.03 GB |
+| Pods | 66 | 65 | -1 |
+| Container restarts | 2 | 2 | 0 |
+| Waiting containers, Pending or Failed pods | 0 | 0 | 0 |
+| Observed OOMKilled | 0 | 0 | 0 |
+
+The final memory sample is higher than the baseline and the two earlier upgraded
+snapshots, after additional CI builds and rolling updates. The measured 10.42 GiB
+remains within the 15.6 GiB VM. No persistent scheduling or critical workload
+condition was present. The old startup duration was not retained and the new
+startup and reconciliation timings are recorded above. The final deployment
+configurations required no further provisioning changes or destructive operations.
+
+The complete local source and documentation review covers 106 changed paths from
+37f63ee, including both mirrored GitOps trees, the inventory and dependency locks,
+reproducible Backstage build, toolchain and automation, upgraded test contracts,
+phase specifications, the security evidence CSV and the project guides. The final
+report commit includes the originally provided upgrade specification for traceability.

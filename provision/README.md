@@ -25,6 +25,7 @@ Use `devbox run status` to inspect the platform and `devbox run test-live` after
 ```bash
 devbox run doctor
 devbox run ./provision/create-cluster.sh
+devbox run kubectl wait --for=condition=Ready nodes --all --timeout=120s
 devbox run test-phase 0
 cp -a solution/platform/. platform/          # or let the agent build it
 devbox run ./provision/set-git-source.sh gitea
@@ -32,6 +33,23 @@ devbox run ./provision/bootstrap-argocd.sh
 devbox run build-backstage         # before seeding: Backstage is wave 5
 devbox run ./provision/seed-gitea.sh
 ```
+
+The reference tree ships all policies in Audit. Seed Gitea only after the upgraded tree
+and immutable Backstage build are ready. The foundation root may retry while ExternalSecrets
+initialize. Wait for all foundation Applications to converge, then run phase gates 1 through 5.
+Apply the self-service root, run the webhook readiness check, scaffold a fresh service and
+run phase 6. Commit the golden-path Deny action change, publish it with `devbox run push`,
+wait for reconciliation, run `scripts/denial-demo.sh` through Devbox and deploy another service
+revision before running phase 7. See [the phase specifications](../spec/BUILD-SPEC.md).
+
+## Recovery and rollback
+
+For a manifest regression, revert the relevant commit and use `devbox run push` in Gitea mode.
+A version rollback involving PostgreSQL 19, Gitea 28 or other persisted data requires its own
+compatible data migration or a clean installation. Before destroying the disposable cluster,
+verify the dedicated context, inspect ownership of its Docker resources, and mirror any service
+repositories that exist only inside Gitea. Keep copies outside the cluster. Rebuild using the
+reference Audit configuration and phase gates. The old ephemeral data is deleted by destruction.
 
 ## After a restart
 
