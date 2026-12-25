@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
     chart: opentelemetry-collector
-    targetRevision: 0.158.2
+    targetRevision: 0.185.0
     helm:
       releaseName: opentelemetry-collector
       valuesObject:
@@ -27,7 +27,7 @@ spec:
             zipkin: null
             prometheus: null
           exporters:
-            otlp/tempo:
+            otlp_grpc/tempo:
               endpoint: tempo.observability.svc:4317
               tls:
                 insecure: true
@@ -41,7 +41,7 @@ spec:
               traces:
                 receivers: [otlp]
                 processors: [memory_limiter, batch]
-                exporters: [otlp/tempo]
+                exporters: [otlp_grpc/tempo]
         ports:
           jaeger-compact:
             enabled: false

@@ -1,5 +1,5 @@
 # ABOUTME: Wave 3. Tempo as one binary with OTLP receivers. No persistence: a restart empties it, which is
-# ABOUTME: why the phase 3 test sends the span it looks for. Held at 1.25.0, see components.yaml.
+# ABOUTME: why the phase 3 test sends the span it looks for.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://grafana-community.github.io/helm-charts
     chart: tempo
-    targetRevision: 1.25.0
+    targetRevision: 3.2.2
     helm:
       releaseName: tempo
       valuesObject:

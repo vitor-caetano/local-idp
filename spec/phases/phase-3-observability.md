@@ -22,6 +22,6 @@
   those scrape targets are disabled rather than left permanently down.
 - Alloy, not Promtail (deprecated). One Deployment replica reading through the Kubernetes API, so no
   hostPath mounts and no duplicate lines.
-- Tempo is held at chart 1.25.0 (see `components.yaml`).
+- Tempo 3 runs in monolithic mode with local storage.
 
 **Stop here.**
