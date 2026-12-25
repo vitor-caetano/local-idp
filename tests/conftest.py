@@ -130,7 +130,7 @@ def incluster_curl(url, *curl_args, ns="default", timeout=120):
     kubectl("delete", "pod", pod, "-n", ns, "--ignore-not-found", "--wait=true", check=False)
     kubectl(
         "run", pod, "-n", ns, "--restart=Never",
-        "--image=curlimages/curl:8.11.0", "--command", "--",
+        "--image=curlimages/curl:8.24.0", "--command", "--",
         "curl", "-sS", "-m", "30", "-w", "\\n%{http_code}", *curl_args, url,
     )
     try:

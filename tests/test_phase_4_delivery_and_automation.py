@@ -18,7 +18,7 @@ def test_hello_workflow_succeeds_in_ci():
             "serviceAccountName": "ci-runner", "entrypoint": "hello",
             "securityContext": {"runAsNonRoot": True, "runAsUser": 1000},
             "templates": [{"name": "hello", "container": {
-                "image": "busybox:1.37", "command": ["echo", "hello from ci"]}}],
+                "image": "busybox:1.38.0", "command": ["echo", "hello from ci"]}}],
         },
     }
     name = kubectl("create", "-f", "-", "-o", "name", input=json.dumps(wf)).stdout.strip()

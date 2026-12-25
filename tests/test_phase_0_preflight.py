@@ -7,7 +7,7 @@ import pytest
 
 from conftest import get_json, incluster_curl, kubectl, needs_cluster, wait_for
 
-PROBE_IMAGE = "localhost:5001/preflight/busybox:1.37"
+PROBE_IMAGE = "localhost:5001/preflight/busybox:1.38.0"
 
 
 def test_three_ready_nodes_one_ingress_ready():
@@ -35,8 +35,8 @@ def test_pod_pulls_from_localhost_5001():
     needs_cluster()
     if shutil.which("docker") is None:
         pytest.skip("docker not available to push the probe image")
-    for cmd in (["docker", "pull", "busybox:1.37"],
-                ["docker", "tag", "busybox:1.37", PROBE_IMAGE],
+    for cmd in (["docker", "pull", "busybox:1.38.0"],
+                ["docker", "tag", "busybox:1.38.0", PROBE_IMAGE],
                 ["docker", "push", PROBE_IMAGE]):
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         assert res.returncode == 0, f"{' '.join(cmd)}: {res.stderr}"
