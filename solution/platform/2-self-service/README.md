@@ -6,7 +6,7 @@ Applied by `../0-bootstrap/self-service-app.yaml` at the start of phase 6.
 |---|---|---|
 | `ci-pipeline/` | 0 | JetStream EventBus, the Gitea webhook EventSource, the Sensor that submits CI, and the `ci-go-service` WorkflowTemplate |
 | `golden-path-deploy/` | 1 | The `golden-path-services` AppProject and the ApplicationSet that deploys every repo in the Gitea `services` org |
-| `golden-path-policies/` | 2 | Kyverno rules for golden-path workloads. Audit until phase 7 flips them to Enforce |
+| `golden-path-policies/` | 1 | Kyverno rules for golden-path workloads. Audit until phase 7 flips them to Enforce |
 | `go-service/` | none | The Backstage template and its skeleton. Read by Backstage, never applied to the cluster |
 | `catalog/` | none | The Backstage org file (the `platform-team` group) |
 

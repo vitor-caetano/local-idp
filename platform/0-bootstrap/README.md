@@ -16,6 +16,7 @@ health checks for the Gateway API and Argo Events kinds ArgoCD cannot assess on 
 ## 2. Seed the Git host and apply the foundation
 
 ```bash
+./images/backstage/build-and-push.sh
 ./provision/seed-gitea.sh
 ```
 
@@ -37,11 +38,11 @@ in the reference build; `provision/set-git-source.sh` fills it in your working c
 
 | Wave | Components |
 |---|---|
-| 0 | platform-namespaces, cert-manager, envoy-gateway, gitea |
-| 1 | cert-manager-issuers, openbao, external-secrets, kyverno |
-| 2 | platform-gateway, openbao-config, kube-prometheus-stack, loki, tempo |
-| 3 | alloy, opentelemetry-collector, gitea-config, argo-workflows, argo-events, argo-rollouts, keda |
-| 4 | backstage-config |
+| 0 | platform-namespaces |
+| 1 | cert-manager, envoy-gateway, gitea |
+| 2 | cert-manager-issuers, platform-gateway |
+| 3 | argo-events, argo-rollouts, argo-workflows, external-secrets, keda, kube-prometheus-stack, kyverno, loki, openbao, tempo |
+| 4 | alloy, backstage-config, gitea-config, openbao-config, opentelemetry-collector |
 | 5 | backstage |
 | 6 | platform-routes, policy-baseline |
 
