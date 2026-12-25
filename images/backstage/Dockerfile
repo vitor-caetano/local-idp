@@ -1,13 +1,12 @@
 # ABOUTME: Host-build Dockerfile for the platform's Backstage image. Expects the create-app repo to be
 # ABOUTME: built (yarn build:backend) before docker build; the image unpacks and runs the bundle.
-FROM node:24-trixie-slim
+FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6
 
 ENV NODE_ENV=production
-# The scaffolder backend refuses to run templates on Node 20+ without this, and every template task
-# fails at its first step. The create-app Dockerfile sets it too.
+# Keep the platform scaffolder runtime options across the upgrade.
 ENV NODE_OPTIONS="--no-node-snapshot"
 
-# isolated-vm (scaffolder backend) needs a toolchain for the production install.
+# Native dependencies such as better-sqlite3 need a toolchain for the production install.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 g++ build-essential ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -20,7 +19,7 @@ USER node
 
 # Yarn 4 config and the pinned release binary. The slim image's built-in yarn is 1.x and ignores
 # yarnPath, so invoke the pinned release directly.
-COPY --chown=node:node .yarnrc.yml ./
+COPY --chown=node:node .yarnrc.yml backstage.json ./
 COPY --chown=node:node .yarn/releases ./.yarn/releases
 
 COPY --chown=node:node yarn.lock package.json packages/backend/dist/skeleton.tar.gz ./

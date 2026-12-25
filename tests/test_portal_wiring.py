@@ -1,6 +1,8 @@
 # ABOUTME: The Backstage ArgoCD and Kubernetes tabs are wired to data they can find: a read-only
 # ABOUTME: ArgoCD token minted into the Secret Backstage reads, and selectors that match real labels.
 import os
+import re
+from pathlib import Path
 
 import pytest
 
@@ -81,3 +83,32 @@ def test_skeleton_kubernetes_selector_matches_its_labels(tree):
                    if doc.get("kind") == "Rollout")
     pod_labels = rollout["spec"]["template"]["metadata"]["labels"]
     assert pod_labels.get(key) == value, f"selector {selector} matches no pod label: {pod_labels}"
+
+
+def test_portal_plugin_pins_match_the_immutable_lock():
+    image = Path(REPO_ROOT, "images", "backstage")
+    script = (image / "build-and-push.sh").read_text()
+    lock = (image / "yarn.lock").read_text()
+    pins = dict(re.findall(r'^readonly (\w+_VERSION)="([0-9.]+)"$', script, re.MULTILINE))
+    packages = {
+        "SCAFFOLDER_GITEA_VERSION": "@backstage/plugin-scaffolder-backend-module-gitea",
+        "KUBERNETES_BACKEND_VERSION": "@backstage/plugin-kubernetes-backend",
+        "KUBERNETES_VERSION": "@backstage/plugin-kubernetes",
+        "ROADIE_ARGO_CD_VERSION": "@roadiehq/backstage-plugin-argo-cd",
+        "PG_VERSION": "pg",
+        "YARNPKG_CORE_VERSION": "@yarnpkg/core",
+    }
+    for key, package in packages.items():
+        assert f'resolution: "{package}@npm:{pins[key]}"' in lock
+
+
+def test_postgres_uses_versioned_data_directory(tree):
+    # Official images since Postgres 18 expect the parent directory on the PVC.
+    statefulset = next(doc for _, doc in tree_docs(
+        tree, "1-foundation/backstage-config/manifests/postgres.yaml"
+    ) if doc.get("kind") == "StatefulSet")
+    container = statefulset["spec"]["template"]["spec"]["containers"][0]
+    major = container["image"].split(":")[1].split(".")[0]
+    assert container["volumeMounts"][0]["mountPath"] == "/var/lib/postgresql"
+    env = {e["name"]: e["value"] for e in container["env"]}
+    assert env["PGDATA"] == f"/var/lib/postgresql/{major}/docker"

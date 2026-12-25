@@ -7,10 +7,24 @@ and pushed to the local registry.
 devbox run build-backstage
 ```
 
-It scaffolds a Backstage app with `@backstage/create-app` into `backstage-app/` (gitignored), adds
+It scaffolds a Backstage app with `@backstage/create-app` into a release-specific directory under
+`.build/` (gitignored), adds
 the plugins below, copies in `overlay/` and `app-config.production.yaml`, builds the backend bundle
-on your machine, and builds and pushes `localhost:5001/local-idp/backstage:0.1.2`. Delete
-`backstage-app/` to rescaffold from scratch.
+on your machine, and builds and pushes `localhost:5001/local-idp/backstage:0.2.0`. The old
+`backstage-app/` directory is ignored. Each release gets a fresh scaffold.
+
+The scaffold pins Yarn 4.13.0. The build installs the checked-in `yarn.lock` with
+`--immutable`. Use the first command below to check the bundle before creating a registry.
+Use the second only after changing dependencies. Review the generated lock before committing it.
+
+```bash
+devbox run ./images/backstage/build-and-push.sh --bundle-only
+REFRESH_BACKSTAGE_LOCK=1 devbox run ./images/backstage/build-and-push.sh --bundle-only
+```
+
+The build pins node-gyp 13.2.0, websocket-driver 0.8.3 and tar 8.1.12 for Yarn core
+to address production dependency audit findings. Use Node 24.15 or later on the 24.x line
+to match the runtime ABI.
 
 | Plugin | Side | Why |
 |---|---|---|

@@ -22,7 +22,7 @@ restarts the pods that crashed in the meantime.
 | `kubectl` | Everything |
 | `helm` | The ArgoCD bootstrap |
 | `git`, `curl`, `perl` | The provision scripts |
-| `node` 24 and `yarn` | Building the Backstage image (Node 25+ cannot build isolated-vm) |
+| `node` 24 and `yarn` | Building Backstage with Node 24.15 or later on the 24 line and bundled Corepack |
 | `uv` | Running the test suite |
 | `go` 1.27 (optional) | Lets the cluster-free suite run the golden-path service's own tests |
 

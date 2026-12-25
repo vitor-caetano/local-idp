@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://backstage.github.io/charts
     chart: backstage
-    targetRevision: 2.8.2
+    targetRevision: 2.13.0
     helm:
       releaseName: backstage
       valuesObject:
@@ -21,7 +21,7 @@ spec:
             registry: localhost:5001
             repository: local-idp/backstage
             # Must match TAG in images/backstage/build-and-push.sh.
-            tag: 0.1.2
+            tag: 0.2.0
             pullPolicy: IfNotPresent
           # The image's CMD, spelled out: the chart's empty args would otherwise be the only signal.
           args: ["--config", "app-config.production.yaml"]

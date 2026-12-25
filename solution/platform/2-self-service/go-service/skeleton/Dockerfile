@@ -1,5 +1,5 @@
 # Built in the cluster by the ci-go-service WorkflowTemplate with rootless BuildKit.
-FROM golang:1.27.0 AS build
+FROM golang:1.27.5 AS build
 WORKDIR /src
 COPY go.mod ./
 COPY *.go ./

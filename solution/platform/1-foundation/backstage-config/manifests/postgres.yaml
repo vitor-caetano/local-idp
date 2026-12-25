@@ -42,7 +42,7 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
-        # The postgres user in postgres:17.6 (checked with id).
+        # The postgres user in postgres:19.0 (checked with id).
         runAsUser: 999
         runAsGroup: 999
         fsGroup: 999
@@ -50,7 +50,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: postgres:17.6
+          image: postgres:19.0
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -63,9 +63,9 @@ spec:
             - secretRef:
                 name: backstage-postgres
           env:
-            # A subdirectory, because the volume root holds lost+found on some provisioners.
+            # Postgres 18+ stores each major version under the mounted parent directory.
             - name: PGDATA
-              value: /var/lib/postgresql/data/pgdata
+              value: /var/lib/postgresql/19/docker
           readinessProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d postgres"]
@@ -78,7 +78,7 @@ spec:
               memory: 512Mi
           volumeMounts:
             - name: data
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/postgresql
   volumeClaimTemplates:
     - apiVersion: v1
       kind: PersistentVolumeClaim

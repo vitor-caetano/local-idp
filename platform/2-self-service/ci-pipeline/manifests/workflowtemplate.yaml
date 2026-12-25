@@ -54,7 +54,7 @@ spec:
 
     - name: clone
       container:
-        image: golang:1.27.0
+        image: golang:1.27.5
         env:
           - name: HOME
             value: /tmp
@@ -72,7 +72,7 @@ spec:
 
     - name: test
       container:
-        image: golang:1.27.0
+        image: golang:1.27.5
         workingDir: /work/src
         env:
           - name: HOME
@@ -93,7 +93,7 @@ spec:
 
     - name: build
       container:
-        image: moby/buildkit:v0.33.0-rootless
+        image: moby/buildkit:v0.35.2-rootless
         env:
           # Rootless BuildKit inside an unprivileged pod cannot create its own process sandbox.
           - name: BUILDKITD_FLAGS
@@ -126,7 +126,7 @@ spec:
 
     - name: bump-tag
       container:
-        image: golang:1.27.0
+        image: golang:1.27.5
         env:
           - name: HOME
             value: /tmp
