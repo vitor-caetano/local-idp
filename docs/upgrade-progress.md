@@ -193,3 +193,25 @@ cluster has reached the requested installation checkpoint. Stop here as requeste
 Next execution: final platform-wide acceptance, documentation and dependency
 report review, and final Git review under FULL-PLATFORM-UPGRADE.md. These are
 pending and were intentionally deferred by the latest execution instructions.
+
+## Final acceptance: live gate passed
+
+Mandatory doctor and status passed. All 30 Applications Synced and Healthy.
+Offline 77 passed, 48 live-only skipped. Final live suite 43 passed, 5 deselected.
+The deselections were executed at their applicable installation stages. Snapshot
+confirmed 66 pods (62 Running, four Succeeded), all controller workloads available,
+no waiting containers, two restarts, all 110 CRDs Established, seven accepted
+HTTPRoutes, two Ready certificates and two synchronized ExternalSecrets.
+Resource and deployed image evidence captured. Additional Trivy scans are running.
+Documentation updates under way. Next complete the security and resource comparison,
+review all changes and publish the final documentation commits to local Gitea.
+
+Final security scan completed for the selected platform/CI images plus variants.
+A newer NATS config reloader 0.25.0 removes the three critical entries reported
+in the chart-mapped 0.23.0. Registry verified both architectures and the digest;
+its isolated CLI supports the exact current -pid and -config flags. Updated both
+GitOps trees to explicitly map 2.14.4 to the verified sidecar. Helm rendered the
+correct mapping and the static suite passed. Next commit/publish this correction,
+verify the EventBus sidecars and revalidate its delivery path under enforcement.
+The existing cluster remains available; the change is a controller image mapping,
+with no provisioning script or bootstrap ordering changes.

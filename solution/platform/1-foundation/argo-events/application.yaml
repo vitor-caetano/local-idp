@@ -18,6 +18,16 @@ spec:
       valuesObject:
         crds:
           install: true
+        configs:
+          jetstream:
+            # The selected JetStream version is explicit in the EventBus. The chart's
+            # reloader 0.23.0 has critical dependency findings; 0.25.0 retains its CLI.
+            versions:
+              - version: "2.14.4"
+                natsImage: nats:2.14.4
+                metricsExporterImage: natsio/prometheus-nats-exporter:0.20.1
+                configReloaderImage: natsio/nats-server-config-reloader:0.25.0@sha256:24bacde6b844f8875f93424ed153d33b3d9e9367fcccc14b683eb71fab3a4d8c
+                startCommand: /nats-server
   destination:
     server: https://kubernetes.default.svc
     namespace: argo-events
