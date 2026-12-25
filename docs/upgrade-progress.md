@@ -128,3 +128,27 @@ is accepted and resolves references, the TLS UIs answer, the golden-path catalog
 is readable, and the Argo CD integration authenticates with the portal account.
 Next Phase 6: apply the self-service root, wait for webhook readiness, scaffold
 hello-go through Backstage, then validate CI, canary and service observability.
+
+## Phase 6: scaffold created
+
+Applied the documented self-service root. All four self-service Applications
+are Synced and Healthy. The pre-scaffold webhook readiness gate passed.
+Backstage authenticated Scaffolder task ba117da1-41ea-494e-82ed-4370cf53bb13
+completed successfully, creating hello-go and registering its catalog entry.
+Next wait for the CI build, image tag commit, service Application and healthy
+Rollout, then run the full Phase 6 gate (all ten tests required).
+
+The Gitea push triggered CI workflow ci-go-service-nrkr5, which Succeeded.
+Next wait for svc-hello-go reconciliation and the healthy rollout, then run
+Phase 6 validation.
+
+## Phase 6: passed
+
+All ten checks passed across the pre-scaffold webhook gate and nine remaining
+assertions. CI workflow ci-go-service-nrkr5 built the image tag 609af26ee7a9 and
+committed it to service main at 502caa9a03a99eff5347f4249c51addc554203ae.
+Argo CD picked up that commit after its poll interval. svc-hello-go is Synced
+and Healthy, the rollout is healthy, TLS serves hello-go and Prometheus scrapes
+its counter. The prior placeholder image experienced ImagePullBackOff until the
+CI tag was reconciled. Next Phase 7: flip only golden-path policies to Deny,
+commit and push, verify admission, trigger a new service deployment under Deny.
