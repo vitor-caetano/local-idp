@@ -48,3 +48,33 @@ backups again, then use the project destruction and creation scripts to perform
 phase 0 on a clean registry and Kind cluster. Run the phase 0 gate before Argo CD
 bootstrap. Stop at that gate and record its result. The old cluster is still intact.
 Phases 1 through 7, live acceptance, security follow-up and final reporting remain pending.
+
+## Phase 0: rebuild started
+
+Confirmed context kind-local-idp, six CPUs and 15.6 GiB Docker VM memory.
+The kind network contains only the three labelled local-idp nodes and kind-registry.
+Each of the four data volumes has one consumer, its corresponding project container.
+The old registry contains only Backstage, the preflight probe and hello-go images.
+Both retained Gitea mirrors passed git fsck and match the current live refs.
+Upgraded source is committed at 8dd4a20. Starting authorized clean destruction.
+
+## Phase 0: passed
+
+The destruction script removed the old nodes and registry. Kind removed the three
+node volumes. The remaining verified registry volume was removed explicitly.
+The creation script pulled registry:3.1.5 with the expected index digest
+sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586,
+created three Kubernetes v1.36.4 nodes, wired containerd and the kind network,
+and published the registry ConfigMap. All nodes are now Ready.
+
+The initial Phase 0 gate passed four tests, including the bare cluster, version,
+host push and node pull, and in-cluster registry access. The readiness assertion
+ran before the workers had become Ready. Inspection confirmed all three nodes
+Ready shortly afterward, with startup scheduling and probe events. Reran only
+that assertion, which passed. All five Phase 0 checks are verified.
+
+Next stage: Phase 1. Configure the existing Gitea source, bootstrap upgraded Argo CD,
+build and publish Backstage 0.2.0 to the new registry, seed Gitea, then allow GitOps
+reconciliation and run the Phase 1 gate. Keep golden-path policies in Audit.
+The clean cluster is at the pre-bootstrap checkpoint. Phases 1 through 7 and final
+acceptance remain pending.
