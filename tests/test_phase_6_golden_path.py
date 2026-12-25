@@ -1,6 +1,7 @@
 # ABOUTME: Phase 6 gate. The self-service plane is up, and a service scaffolded from Backstage went
 # ABOUTME: through CI, into the registry, out through ArgoCD, and answers at its hostname.
 import json
+import os
 
 import pytest
 
@@ -45,6 +46,8 @@ def scaffolded():
     _, code = incluster_curl(f"http://gitea-http.gitea.svc:3000/api/v1/repos/services/{SERVICE}",
                              "-u", f"{user}:{password}", ns="gitea")
     if code != "200":
+        if os.environ.get("LOCAL_IDP_LIVE") == "1":
+            pytest.fail(f"Gitea returned {code} for services/{SERVICE}")
         pytest.skip(f"scaffold '{SERVICE}' from the go-service template in Backstage first")
 
 

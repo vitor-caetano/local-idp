@@ -28,6 +28,18 @@ require_tools() {
     [[ "${missing}" -eq 0 ]] || die "install the missing tools (see docs/prerequisites.md)"
 }
 
+check_docker_capacity() {
+    local mem_bytes cpus mem_gib
+    mem_bytes="$(docker info --format '{{.MemTotal}}')"
+    cpus="$(docker info --format '{{.NCPU}}')"
+    mem_gib=$(( mem_bytes / 1024 / 1024 / 1024 ))
+    if (( mem_gib < 14 || cpus < 6 )); then
+        die "the Docker VM has ${mem_gib} GiB and ${cpus} CPUs; the platform needs at least 14 GiB and 6 CPUs.
+           Rancher Desktop: Preferences > Virtual Machine, set Memory 16 GB and CPUs 6, then re-run."
+    fi
+    log "Docker VM: ${mem_gib} GiB, ${cpus} CPUs"
+}
+
 # Refuse to act on any cluster but the one this repo created.
 guard_context() {
     local ctx

@@ -9,14 +9,7 @@ require_tools docker kind kubectl
 # --- 0. The Docker VM has to be big enough ------------------------------------------------------
 # The full platform needs roughly 12 GB. On a smaller VM the later phases do not fail cleanly: pods
 # sit Pending or get OOMKilled and ArgoCD reports Progressing forever.
-mem_bytes="$(docker info --format '{{.MemTotal}}')"
-cpus="$(docker info --format '{{.NCPU}}')"
-mem_gib=$(( mem_bytes / 1024 / 1024 / 1024 ))
-if (( mem_gib < 14 || cpus < 6 )); then
-    die "the Docker VM has ${mem_gib} GiB and ${cpus} CPUs; the platform needs at least 14 GiB and 6 CPUs.
-       Rancher Desktop: Preferences > Virtual Machine, set Memory 16 GB and CPUs 6, then re-run."
-fi
-log "Docker VM: ${mem_gib} GiB, ${cpus} CPUs"
+check_docker_capacity
 
 # --- 1. The registry container ------------------------------------------------------------------
 if [[ "$(docker inspect -f '{{.State.Running}}' "${REGISTRY_NAME}" 2>/dev/null || true)" != "true" ]]; then
