@@ -152,3 +152,44 @@ and Healthy, the rollout is healthy, TLS serves hello-go and Prometheus scrapes
 its counter. The prior placeholder image experienced ImagePullBackOff until the
 CI tag was reconciled. Next Phase 7: flip only golden-path policies to Deny,
 commit and push, verify admission, trigger a new service deployment under Deny.
+
+## Phase 7: enforcement published
+
+Golden-path Deny commit 8289286 published through devbox run push. Foundation
+baseline remains Audit. Next wait for live policies to be Ready with correct
+actions and the golden-path-policies Application to become Synced and Healthy,
+then run the denial demo and trigger an actual service deployment.
+
+The live policy actions and readiness matched the committed state: three Deny
+and four Audit. The denial demonstration rejected the invalid Pod in apps and
+admitted the same Pod in default via dry run. The offline suite also passed
+77 tests with 48 live-only skips after the policy change. Next commit a service
+README verification update to hello-go main and monitor its CI and canary.
+
+Service commit 02d2c687658718032bc811df6d96fe664f61cde5 pushed to Gitea main
+under enforced policy. The matching new CI workflow ci-go-service-fsv5b started.
+Next wait for it to Succeed and for the new image tag and Git revision to be
+reconciled, then run the Phase 7 gate. The prior deployment remains Healthy.
+
+The enforced CI workflow ci-go-service-fsv5b Succeeded and published image tag
+02d2c6876587. Its tag-bump commit is 0439a1d36f51a33b53bb6ffbfaa1b0dfaf396dfa.
+Argo CD observed that exact revision and the new rollout entered its timed
+canary pause at step 1 with two ready replicas. Next wait for healthy completion
+of this revision and run the Phase 7 gate.
+
+## Phase 7: passed
+
+The enforced revision 0439a1d36f51a33b53bb6ffbfaa1b0dfaf396dfa completed its
+canary at step 2 with both replicas ready. The Application is Synced and Healthy
+and the Rollout is Healthy on image 02d2c6876587. All five phase 7 tests passed,
+including Deny on the three golden-path policies, Audit on all four baseline
+policies, scoped admission denial and healthy service reconciliation.
+
+All installation gates completed: Phase 0 (5), Phase 1 (6), Phase 2 (6), Phase 3
+(5), Phase 4 (5), Phase 5 (6), Phase 6 (10), Phase 7 (5). No gate was bypassed.
+The golden-path enforcement configuration is committed and published. The clean
+cluster has reached the requested installation checkpoint. Stop here as requested.
+
+Next execution: final platform-wide acceptance, documentation and dependency
+report review, and final Git review under FULL-PLATFORM-UPGRADE.md. These are
+pending and were intentionally deferred by the latest execution instructions.
