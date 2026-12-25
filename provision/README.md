@@ -17,6 +17,9 @@ Scripts that create, bootstrap and destroy the local cluster. Every script sourc
 
 ## Order
 
+This is the first build. If `platform/` is already committed, use
+[Rebuild from your saved platform](#rebuild-from-your-saved-platform): the `cp` below overwrites it.
+
 Start Rancher Desktop on the host. Run the following from the repository root.
 `devbox run push` calls `./provision/push-to-cluster.sh` for subsequent commits.
 `devbox run build-backstage` calls `./images/backstage/build-and-push.sh`.
@@ -41,6 +44,73 @@ Apply the self-service root, run the webhook readiness check, scaffold a fresh s
 run phase 6. Commit the golden-path Deny action change, publish it with `devbox run push`,
 wait for reconciliation, run `scripts/denial-demo.sh` through Devbox and deploy another service
 revision before running phase 7. See [the phase specifications](../spec/BUILD-SPEC.md).
+
+## Rebuild from your saved platform
+
+Once `platform/` is built and committed, a new cluster needs neither the spec nor `solution/`.
+Do not run `cp -a solution/platform/. platform/`, which overwrites your version. The Git source is
+already set, so `set-git-source.sh` is not needed either.
+
+| Survives `destroy.sh` | Lost |
+|---|---|
+| Everything committed in your local clone, `platform/` included | Service repos in Gitea, such as `hello-go` |
+| Registry images, with `--keep-registry` only | Metrics, logs, traces and workflow history |
+| | The ArgoCD password and the root CA. The next cluster generates new ones |
+
+**1. Back up, then destroy.** Mirror each service repo you want to keep to a directory outside this
+one, and push your platform commits to a remote outside the cluster.
+
+```bash
+devbox run ./provision/trust-ca.sh           # exports the CA that git needs below
+git -c http.sslCAInfo="$PWD/provision/local-idp-ca.crt" clone --mirror \
+  https://gitea.localtest.me/services/hello-go.git ../hello-go.git
+git push origin main
+devbox run ./provision/destroy.sh --keep-registry
+```
+
+**2. Put the golden-path policies back in Audit.** After phase 7 the saved tree has them in Deny.
+Enforcement comes last, after a service has built and deployed.
+
+```bash
+policies=platform/2-self-service/golden-path-policies/manifests/golden-path-policies.yaml
+perl -pi -e 's/validationActions: \[Deny\]/validationActions: [Audit]/' "$policies"
+git commit -m "Return golden-path policies to Audit for rebuild" -- "$policies"
+```
+
+**3. Create the cluster and the foundation.** Skip `build-backstage` if you kept the registry and
+the image has not changed.
+
+```bash
+devbox run ./provision/create-cluster.sh
+devbox run kubectl wait --for=condition=Ready nodes --all --timeout=120s
+devbox run ./provision/bootstrap-argocd.sh
+devbox run build-backstage
+devbox run ./provision/seed-gitea.sh
+devbox run ./provision/trust-ca.sh --install   # new cluster, new CA. Restart the browser after
+```
+
+**4. Apply the self-service root** when every foundation Application is Synced and Healthy.
+
+```bash
+devbox run kubectl get applications -n argocd
+devbox run kubectl apply -n argocd -f platform/0-bootstrap/self-service-app.yaml
+devbox run test-phase 6 -k webhook_ready       # once the self-service Applications are Healthy
+```
+
+**5. Create a service** from the Backstage template and wait for `svc-<name>` to be Healthy. The
+phase 6 and 7 tests expect one named `hello-go`.
+
+**6. Enforce the policies again.**
+
+```bash
+policies=platform/2-self-service/golden-path-policies/manifests/golden-path-policies.yaml
+perl -pi -e 's/validationActions: \[Audit\]/validationActions: [Deny]/' "$policies"
+git commit -m "Enforce golden-path policies after rebuild" -- "$policies"
+devbox run push
+```
+
+Then run `scripts/denial-demo.sh` through Devbox, deploy another service revision, and finish with
+`devbox run test-live`.
 
 ## Recovery and rollback
 

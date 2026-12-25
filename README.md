@@ -24,6 +24,9 @@ No cloud account, no AI plane, no cost to run.
 3. `spec/BUILD-SPEC.md`: the build, phase by phase
 4. `docs/opening-the-uis.md`: the UI URLs, and how to sign in to ArgoCD and the rest
 
+For a visual tour of both paths, building from the spec and running a saved platform, open
+[`docs/platform-overview.html`](docs/platform-overview.html) in a browser from your local clone.
+
 `solution/platform/` is the finished build, for comparing against rather than copying blind.
 `AGENTS.md` is the project memory your agent reads.
 
@@ -45,6 +48,10 @@ devbox run test-live
 ```
 
 ## Fresh cluster
+
+This is the first build. To recreate a cluster from a `platform/` you have already committed, follow
+[Rebuild from your saved platform](provision/README.md#rebuild-from-your-saved-platform) instead. The
+`cp` below overwrites your version.
 
 Run these commands from the repository root. Each Devbox invocation uses the project kubeconfig.
 

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two ways to a platform</title>
+<meta name="description" content="What local-idp can do: build an Internal Developer Platform from a written spec with a coding agent, or bring back one that is already built and committed.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f7f7f5, #141517);
+    --panel: light-dark(#ffffff, #1c1e21);
+    --ink: light-dark(#1c1d1f, #e8e8e6);
+    --muted: light-dark(#5d6168, #a2a6ad);
+    --line: light-dark(#d9dad6, #34373c);
+    --build: light-dark(#0f766e, #2dd4bf);
+    --build-soft: light-dark(#d9f0ed, #15302d);
+    --run: light-dark(#b45309, #f59e0b);
+    --run-soft: light-dark(#fdebd0, #38290f);
+    --slab: light-dark(#143b38, #0d2927);
+    --code: light-dark(#efefeb, #25282c);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 6px; }
+  h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  p { margin: 0; }
+  .lede, .sub { color: var(--muted); max-width: 720px; }
+  .lede { font-size: 1.1rem; }
+  section { margin-top: 72px; }
+  .sub { margin-bottom: 24px; }
+  a { color: var(--build); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--build); outline-offset: 2px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { font-size: .88em; background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .b { --c: var(--build); --s: var(--build-soft); }
+  .r { --c: var(--run); --s: var(--run-soft); }
+
+  /* The picture: two lanes that end at the same platform. */
+  .map { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); margin-top: 32px; }
+  .lanes { display: grid; gap: 16px; }
+  .lane { background: var(--s); color: var(--ink); text-decoration: none; padding: 22px 48px 22px 24px;
+    border-radius: 14px 0 0 14px; display: flex; flex-direction: column; justify-content: center;
+    clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 50%, calc(100% - 28px) 100%, 0 100%); }
+  .lane b { color: var(--c); font-size: 1.35rem; line-height: 1.2; }
+  .lane > span { color: var(--muted); }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; font-size: .9rem; }
+  .chain i { font-style: normal; background: var(--panel); border: 1.5px solid var(--c); border-radius: 8px; padding: 5px 10px; font-weight: 600; }
+  .slab { background: var(--slab); color: #eefaf8; border-radius: 14px; padding: 24px; }
+  .slab p { color: #a9ccc8; font-size: .93rem; }
+  .slab ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+  .slab li { background: #ffffff17; border-radius: 8px; padding: 7px 12px; font-size: .9rem; }
+  .slab li b { display: block; }
+
+  .rail { list-style: none; margin: 0; padding: 0; }
+  .rail > li { position: relative; padding: 0 0 26px 60px; }
+  .rail > li::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 40px; height: 40px;
+    border-radius: 50%; background: var(--c); color: var(--bg); font-weight: 700; display: grid; place-items: center; }
+  .rail > li:not(:last-child)::after { content: ""; position: absolute; left: 19px; top: 46px; bottom: 6px; width: 2px; background: var(--c); opacity: .4; }
+  .rail h3 { padding-top: 6px; }
+  .rail p { color: var(--muted); max-width: 720px; }
+  .phases { columns: 2; column-gap: 40px; }
+  .phases > li { break-inside: avoid; }
+  .phases .tag { display: inline-block; margin-top: 6px; font-size: .85rem; color: var(--c); font-weight: 600; }
+
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin: 0 0 32px; padding: 0; list-style: none; }
+  .loop li { background: var(--s); border-radius: 10px; padding: 14px 16px; font-size: .92rem; }
+  .loop b { display: block; color: var(--c); }
+
+  .cmd { position: relative; margin-top: 10px; }
+  pre { margin: 0; overflow-x: auto; background: var(--code); border-radius: 10px; padding: 14px 84px 14px 16px; font-size: .84rem; line-height: 1.65; }
+  .cmd button { position: absolute; top: 6px; right: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: .84rem; cursor: pointer; }
+  .note { background: var(--run-soft); border-radius: 10px; padding: 14px 18px; margin: 0 0 28px; max-width: 800px; }
+
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; }
+  .flow li { background: var(--panel); border: 1px solid var(--line); border-top: 5px solid var(--build); border-radius: 10px; padding: 14px; font-size: .9rem; color: var(--muted); }
+  .flow b { display: block; color: var(--ink); font-size: 1rem; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .split > div { background: var(--s); border-radius: 14px; padding: 20px 24px; }
+  .split h3 { color: var(--c); }
+  .split ul { margin: 8px 0 0; padding-left: 20px; }
+  footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+  @media (max-width: 860px) {
+    .map { grid-template-columns: minmax(0,1fr); gap: 16px; }
+    .lane { clip-path: none; border-radius: 14px; padding: 20px; }
+    .flow { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .loop { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .phases { columns: 1; }
+    .split { grid-template-columns: minmax(0,1fr); }
+    .flow { grid-template-columns: 1fr 1fr; }
+    .rail > li { padding-left: 52px; }
+    .rail .cmd { margin-left: -52px; }
+    .rail > li::after { display: none; }
+    pre { padding: 50px 16px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Build a platform from a spec, or run the one you have</h1>
+  <p class="lede">local-idp puts an Internal Developer Platform on your laptop. The first time, a coding
+  agent builds it from a written spec. After that it is YAML in Git, and scripts bring it back.</p>
+
+  <div class="map">
+    <div class="lanes">
+      <a class="lane b" href="#build"><b>Build from the spec</b><span>First time, or to practise the build again</span>
+        <span class="chain"><i>spec/</i> agent writes <i>platform/</i> tests check <i>8 phases</i></span></a>
+      <a class="lane r" href="#run"><b>Run a saved platform</b><span>After a destroy, or on another machine</span>
+        <span class="chain"><i>platform/ in Git</i> scripts seed <i>Gitea</i> ArgoCD applies</span></a>
+    </div>
+    <div class="slab">
+      <h3>The same platform either way</h3>
+      <p>A three-node Kind cluster. No cloud account.</p>
+      <ul>
+        <li><b>Portal</b>Backstage</li>
+        <li><b>Delivery</b>Argo Workflows, Events, Rollouts, KEDA</li>
+        <li><b>Observability</b>Prometheus, Grafana, Loki, Tempo</li>
+        <li><b>Secrets and policy</b>OpenBao, External Secrets, Kyverno</li>
+        <li><b>GitOps and traffic</b>ArgoCD, Gitea, Envoy Gateway</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<section id="build" class="b">
+  <h2>Build from the spec</h2>
+  <p class="sub">You point an agent at <code>spec/BUILD-SPEC.md</code>. It works one phase at a time and stops
+  at the end of each one until you confirm.</p>
+  <ol class="loop" aria-label="What happens in every phase">
+    <li><b>Read</b>The agent reads the phase file and its test.</li>
+    <li><b>Fail</b>The test runs first and fails.</li>
+    <li><b>Build</b>Manifests go into <code>platform/</code>, through Git.</li>
+    <li><b>Pass</b>The test passes. You approve the next phase.</li>
+  </ol>
+  <ol class="rail phases">
+    <li data-n="0"><h3>Preflight and cluster</h3><p>Kind cluster and a local image registry.</p><span class="tag">Kind, registry</span></li>
+    <li data-n="1"><h3>GitOps and traffic</h3><p>ArgoCD reads Git. Every UI gets an HTTPS address.</p><span class="tag">ArgoCD, Gitea, Envoy Gateway, cert-manager</span></li>
+    <li data-n="2"><h3>Secrets and policy</h3><p>A secret store, and policies that only report.</p><span class="tag">OpenBao, External Secrets, Kyverno</span></li>
+    <li data-n="3"><h3>Observability</h3><p>Metrics, logs and traces in Grafana.</p><span class="tag">Prometheus, Loki, Alloy, Tempo, OpenTelemetry</span></li>
+    <li data-n="4"><h3>Delivery and automation</h3><p>The engines for CI, triggers, canaries and scaling.</p><span class="tag">Argo Workflows, Events, Rollouts, KEDA</span></li>
+    <li data-n="5"><h3>Developer portal</h3><p>The catalog and the service template.</p><span class="tag">Backstage</span></li>
+    <li data-n="6"><h3>Golden path</h3><p>Scaffold a Go service and follow it to a running URL.</p><span class="tag">hello-go</span></li>
+    <li data-n="7"><h3>Governance</h3><p>Golden-path policies move from reporting to blocking.</p><span class="tag">Kyverno in Deny</span></li>
+  </ol>
+  <h3 style="margin-top:28px">Start with</h3>
+  <div class="cmd"><pre>devbox run doctor        # tools and Docker are ready
+devbox run test          # checks that need no cluster
+
+# then tell your agent:
+# Read spec/BUILD-SPEC.md and build phase 0. Stop when its test passes.</pre></div>
+</section>
+
+<section id="run" class="r">
+  <h2>Run a saved platform</h2>
+  <p class="sub">With <code>platform/</code> committed, you need neither the spec nor an agent. These are the
+  steps for a new cluster after a destroy.</p>
+  <p class="note"><strong>Do not copy <code>solution/platform/</code> over <code>platform/</code>.</strong>
+  That step belongs to a first build and overwrites your version.</p>
+  <ol class="rail">
+    <li data-n="1"><h3>Set the golden-path policies to Audit</h3><p>Change <code>[Deny]</code> to <code>[Audit]</code> in
+      <code>golden-path-policies.yaml</code> and commit. Enforcement comes back in step 5.</p></li>
+    <li data-n="2"><h3>Create the cluster and the foundation</h3><p>Skip <code>build-backstage</code> if you kept the registry
+      and the image has not changed.</p>
+      <div class="cmd"><pre>devbox run ./provision/create-cluster.sh
+devbox run kubectl wait --for=condition=Ready nodes --all --timeout=120s
+devbox run ./provision/bootstrap-argocd.sh
+devbox run build-backstage
+devbox run ./provision/seed-gitea.sh
+devbox run ./provision/trust-ca.sh --install</pre></div></li>
+    <li data-n="3"><h3>Turn on self-service</h3><p>Wait until every foundation Application is Synced and Healthy. Run the
+      last line once the self-service ones are too.</p>
+      <div class="cmd"><pre>devbox run kubectl get applications -n argocd
+devbox run kubectl apply -n argocd -f platform/0-bootstrap/self-service-app.yaml
+devbox run test-phase 6 -k webhook_ready</pre></div></li>
+    <li data-n="4"><h3>Create a service in Backstage</h3><p>The tests expect one named <code>hello-go</code>. Wait for
+      <code>svc-hello-go</code> to be Healthy.</p></li>
+    <li data-n="5"><h3>Enforce the policies again</h3><p>Set them back to <code>[Deny]</code>, commit and push. Run the denial demo,
+      deploy another revision of the service, then run the live tests.</p>
+      <div class="cmd"><pre>devbox run push
+devbox run ./scripts/denial-demo.sh
+devbox run test-live</pre></div></li>
+  </ol>
+  <p>Full commands, with the backup step: <a href="../provision/README.md">provision/README.md</a>.
+  If you only restarted the laptop or Docker, run <code>devbox run resume</code> instead.</p>
+</section>
+
+<section id="use">
+  <h2>What you can do once it is up</h2>
+  <p class="sub">A developer fills in one form and gets a running service. Every step passes through Git.</p>
+  <ol class="flow">
+    <li><b>Scaffold</b>Backstage creates a Go repo in Gitea.</li>
+    <li><b>Trigger</b>The push starts Argo Events.</li>
+    <li><b>Build</b>Argo Workflows vets, tests and builds the image.</li>
+    <li><b>Deploy</b>CI commits the tag. ArgoCD applies it.</li>
+    <li><b>Canary</b>Half the pods move first, then the rest after 30 seconds.</li>
+    <li><b>Scale</b>KEDA runs 2 to 5 replicas, based on Prometheus.</li>
+  </ol>
+  <p style="margin-top:20px">To change the platform itself, edit <code>platform/</code>, commit, and run
+  <code>devbox run push</code>. ArgoCD applies the difference.</p>
+</section>
+
+<section id="destroy">
+  <h2>What a destroy keeps</h2>
+  <p class="sub">The cluster is disposable. Your commits are not in it.</p>
+  <div class="split">
+    <div class="b"><h3>Survives</h3><ul>
+      <li>Everything committed in your clone, <code>platform/</code> included</li>
+      <li>Built images, only with <code>destroy.sh --keep-registry</code></li></ul></div>
+    <div class="r"><h3>Lost</h3><ul>
+      <li>Service repos that exist only in Gitea. Mirror them first</li>
+      <li>Metrics, logs, traces and workflow history</li>
+      <li>The ArgoCD password and root CA. New ones are generated</li></ul></div>
+  </div>
+</section>
+
+<footer>Go deeper: <a href="golden-path.html">the golden path, end to end</a>,
+  <a href="git-source.html">the in-cluster Git source</a>,
+  <a href="opening-the-uis.md">UI addresses and sign-in</a>,
+  <a href="architecture.md">architecture</a>.</footer>
+</main>
+<script>
+for (const box of document.querySelectorAll('.cmd')) {
+  const pre = box.querySelector('pre'), btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = 'Copy';
+  btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); btn.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); btn.textContent = 'Selected'; }
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  };
+  box.append(btn);
+}
+</script>
+</body>
+</html>
