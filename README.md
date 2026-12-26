@@ -47,6 +47,47 @@ devbox run status
 devbox run test-live
 ```
 
+### `devbox run doctor`
+
+Checks that the required tools are installed, that Node is version 24, and that Docker has at least
+14 GiB of memory and 6 CPUs. If a kubeconfig exists, it also confirms it points to `kind-local-idp`.
+
+Expect: the tool versions, the Docker VM size and the context name, with no error.
+
+### `devbox run test`
+
+Checks the repo's files: pinned versions, manifests, policies, the service template and writing
+rules. Run it after changing any manifest.
+
+Expect: no failures. The cluster tests report as skipped, because this command never uses a cluster.
+
+### `devbox run status`
+
+Shows the nodes, every ArgoCD Application, and the Rollouts and scaling rules in `apps`. It only
+displays information. It does not judge it.
+
+Expect: 3 nodes Ready, every Application Synced and Healthy, and `hello-go` with all its pods available.
+
+### `devbox run test-live`
+
+Runs the phase 0 to 7 tests against the finished cluster. It goes further than `status`: for example,
+it checks that the UIs respond, logs reach Loki, and Kyverno rejects a bad pod.
+
+- It creates temporary things: short-lived pods and a small workflow, which it deletes, and a test
+  trace that stays in Tempo until it expires.
+- It skips five tests, mostly ones that only make sense during the build. For example, one expects an
+  empty cluster.
+- It needs `hello-go` to exist.
+
+### When to use them
+
+| Command | Use it |
+|---|---|
+| `doctor` | On a new machine |
+| `test` | Before a commit |
+| `status` | For a quick look |
+| `test-live` | After an upgrade or restart |
+
 ## Fresh cluster
 
 This is the first build. To recreate a cluster from a `platform/` you have already committed, follow
